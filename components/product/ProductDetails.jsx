@@ -34,6 +34,7 @@ import {
   getVariantImage,
   getVariantExtraGroups,
   getAvailableValues,
+  resolveVariantByAttrs,
 } from "@/components/cart/VariantEditModal";
 import RelatedProducts from "@/components/product/RelatedProducts";
 import ProductCard from "@/components/product/ProductCard";
@@ -215,9 +216,19 @@ export default function ProductDetails({ product, relatedProducts = [] }) {
   const imgBoxRef = React.useRef(null);
   const thumbnailStripRef = React.useRef(null);
   const [thumbnailScroll, setThumbnailScroll] = useState({ left: false, right: false });
+  const [detailPoster, setDetailPoster] = useState(null);
   // touch swipe state for zoom modal
   const touchStartX = React.useRef(null);
   const currentImage = images[currentIndex] || "/assets/placeholder.svg";
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`${API}/api/product-detail-poster`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => { if (!cancelled) setDetailPoster(d.poster || null); })
+      .catch(() => { if (!cancelled) setDetailPoster(null); });
+    return () => { cancelled = true; };
+  }, []);
 
   const updateThumbnailScroll = React.useCallback(() => {
     const strip = thumbnailStripRef.current;
@@ -382,7 +393,6 @@ export default function ProductDetails({ product, relatedProducts = [] }) {
     const seoImage = product.images?.[0]?.url || `${SITE_URL}/mainLogo.png`;
     const productUrl = `${SITE_URL}/product/${product._id}`;
 
-    const prevTitle = document.title;
     document.title = `${seoTitle} | AppleBD`;
 
     const setMeta = (selector, attr, value) => {
@@ -416,9 +426,6 @@ export default function ProductDetails({ product, relatedProducts = [] }) {
     }
     canonical.setAttribute("href", productUrl);
 
-    return () => {
-      document.title = prevTitle;
-    };
   }, [product]);
 
   const shareUrl = typeof window !== "undefined" ? window.location.href : "";
@@ -481,7 +488,7 @@ export default function ProductDetails({ product, relatedProducts = [] }) {
       else next[groupName] = value;
       return next;
     });
-  const selectedVariant =
+  const colorSizeVariant =
     Array.isArray(product.variants) && product.variants.length
       ? product.variants.find((variant) => {
           const variantColor = String(
@@ -515,6 +522,15 @@ export default function ProductDetails({ product, relatedProducts = [] }) {
           );
         }) || null
       : null;
+  // Resolve custom variant types (e.g. Type: 2 legs) the same way the
+  // add-to-cart flow does. Color and size are optional; custom attributes
+  // alone are enough to select a priced variant row.
+  const selectedVariant =
+    Object.keys(selectedAttributes).length > 0
+      ? resolveVariantByAttrs(product, fullSelection) ||
+        resolveVariantByAttrs(product, selectedAttributes) ||
+        colorSizeVariant
+      : colorSizeVariant;
   const { price, compareAtPrice, discountPct } = selectedVariant
     ? getDisplayPrice(product, selectedVariant)
     : {
@@ -600,7 +616,9 @@ export default function ProductDetails({ product, relatedProducts = [] }) {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
         {/* ── LEFT: image gallery (wider, sticky) ── */}
         <div className="lg:col-span-6">
-          <div className="lg:sticky lg:top-24 flex flex-col-reverse gap-3">
+          <div
+            className={`${detailPoster?.image?.url ? "" : "lg:sticky lg:top-24"} flex flex-col-reverse gap-3`}
+          >
             {/* Horizontal thumbnail strip below the main image */}
             {images.length > 1 && (
               <div className="relative mx-auto min-w-0 w-full max-w-[540px] shrink-0">
@@ -735,6 +753,19 @@ export default function ProductDetails({ product, relatedProducts = [] }) {
               </div>
             </div>
           </div>
+          {detailPoster?.image?.url && (
+            <div className="mt-1 h-[88px] w-full overflow-hidden rounded-xl sm:h-[100px] lg:mx-auto lg:max-w-[540px]">
+              {detailPoster.link ? (
+                <Link href={detailPoster.link} className="block">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={detailPoster.image.url} alt="Store promotion" className="block h-full w-full object-cover" />
+                </Link>
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={detailPoster.image.url} alt="Store promotion" className="block h-full w-full object-cover" />
+              )}
+            </div>
+          )}
         </div>
 
         {/* ── RIGHT: sticky buy box ── */}
@@ -862,17 +893,19 @@ export default function ProductDetails({ product, relatedProducts = [] }) {
                         >
                           {isSelected && (
                             <span className="absolute inset-0 flex items-center justify-center">
-                              <svg
-                                className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white drop-shadow-md"
-                                fill="currentColor"
-                                viewBox="0 0 20 20"
-                              >
-                                <path
-                                  fillRule="evenodd"
-                                  d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                                  clipRule="evenodd"
-                                />
-                              </svg>
+                              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white/95 shadow-sm ring-1 ring-black/10">
+                                <svg
+                                  className="h-3 w-3 text-gray-900 sm:h-3.5 sm:w-3.5"
+                                  fill="currentColor"
+                                  viewBox="0 0 20 20"
+                                >
+                                  <path
+                                    fillRule="evenodd"
+                                    d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                                    clipRule="evenodd"
+                                  />
+                                </svg>
+                              </span>
                             </span>
                           )}
                         </span>

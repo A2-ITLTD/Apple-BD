@@ -12,6 +12,7 @@ import {
   FaBalanceScale,
 } from "react-icons/fa";
 import { useCart } from "@/components/context/CartContext";
+import { startBuyNowCheckout } from "@/lib/buyNowCheckout";
 import { useUser } from "@/components/context/UserContext";
 import AuthModal from "@/components/auth/AuthModal";
 import WaitlistModal from "@/components/cart/WaitlistModal";
@@ -19,6 +20,7 @@ import {
   getVariantColors,
   getColorImageMap,
   resolveVariant,
+  promptForVariant,
 } from "@/components/cart/VariantEditModal";
 import { getDisplayPrice } from "@/lib/pricing";
 import { useCompare } from "@/components/context/CompareContext";
@@ -174,13 +176,15 @@ export default function ProductCard({
   // When the product has color variants but the shopper adds to cart without
   // picking one, default to the first color (matching the swatch order). If the
   // product has no colors at all, leave the selection empty as before.
-  const firstColorName = getVariantColors(product)[0]?.name || null;
   const resolveAddSelection = () => {
-    const color = selectedColor || firstColorName;
+    const color = selectedColor;
     return {
       selectedColor: color,
       selectedVariant: color ? resolveVariant(product, color, null) : null,
     };
+  };
+  const ensureCardVariantSelected = () => {
+    return !promptForVariant(product, router, resolveAddSelection());
   };
 
   return (
@@ -448,12 +452,8 @@ export default function ProductCard({
               <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  flyToCart(imageRef.current, mainImage);
-                  addToCart(product, 1, {
-                    ...resolveAddSelection(),
-                    silent: true,
-                  });
-                  router.push("/checkout");
+                  if (!ensureCardVariantSelected()) return;
+                  startBuyNowCheckout(product, 1, resolveAddSelection(), router);
                 }}
                 className="flex-1 bg-white border border-gray-300 text-[#1D1D1F] py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-semibold hover:bg-gray-50 hover:border-gray-400 active:scale-[0.98] transition-all cursor-pointer"
               >
@@ -463,6 +463,7 @@ export default function ProductCard({
               <button
                 onClick={(e) => {
                   e.stopPropagation();
+                  if (!ensureCardVariantSelected()) return;
                   flyToCart(imageRef.current, mainImage);
                   addToCart(product, 1, resolveAddSelection());
                 }}

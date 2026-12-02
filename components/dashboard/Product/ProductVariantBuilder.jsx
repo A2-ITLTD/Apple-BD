@@ -24,6 +24,22 @@ const comboKey = (attributes) =>
     .map(([key, value]) => `${key}:${value}`)
     .join("|");
 
+const variantStockTotal = (variants) =>
+  (variants || []).reduce(
+    (sum, variant) => sum + Math.max(0, Number(variant.inventory) || 0),
+    0,
+  );
+
+const withVariantStockTotal = (product, variants) => ({
+  ...product,
+  variants,
+  inventory: variants.length
+    ? variantStockTotal(variants)
+    : product.variants?.length
+      ? variantStockTotal(product.variants)
+      : product.inventory,
+});
+
 const titleFromAttributes = (attributes) =>
   Object.values(attributes || {})
     .filter(Boolean)
@@ -214,12 +230,15 @@ export default function ProductVariantBuilder({
 
   const syncGeneratedVariants = () => {
     if (!selectedGroups.length) {
-      setProduct((prev) => ({ ...prev, variants: [] }));
+      setProduct((prev) => withVariantStockTotal(prev, []));
       return;
     }
 
+    const existingVariants = product.variants || [];
+    const initialStock = Math.max(0, Math.floor(Number(product.inventory) || 0));
+    const distributeInitialStock = existingVariants.length === 0;
     const existingByKey = new Map(
-      (product.variants || []).map((variant) => [
+      existingVariants.map((variant) => [
         comboKey(variant.attributes || {}),
         variant,
       ]),
@@ -239,6 +258,11 @@ export default function ProductVariantBuilder({
       group.options.forEach((option) => {
         const attributes = { [group.name]: option.value };
         const previous = existingByKey.get(comboKey(attributes)) || {};
+        const rowIndex = variants.length;
+        const initialVariantStock = distributeInitialStock
+          ? Math.floor(initialStock / selectedOptionCount) +
+            (rowIndex < initialStock % selectedOptionCount ? 1 : 0)
+          : 0;
         const colorValue = isColor ? option.value : undefined;
         const sizeValue = isSize ? option.value : undefined;
 
@@ -255,28 +279,30 @@ export default function ProductVariantBuilder({
           buyingPrice: previous.buyingPrice ?? product.buyingPrice,
           price: previous.price ?? product.price ?? undefined,
           compareAtPrice: previous.compareAtPrice ?? product.compareAtPrice,
-          inventory: previous.inventory ?? product.inventory ?? undefined,
+          inventory: previous.inventory ?? initialVariantStock,
           attributes,
         });
       });
     });
 
-    setProduct((prev) => ({ ...prev, variants }));
+    setProduct((prev) => withVariantStockTotal(prev, variants));
   };
 
   const updateVariant = (index, patch) => {
     setProduct((prev) => {
       const variants = [...(prev.variants || [])];
       variants[index] = { ...(variants[index] || {}), ...patch };
-      return { ...prev, variants };
+      return withVariantStockTotal(prev, variants);
     });
   };
 
   const removeVariant = (index) => {
-    setProduct((prev) => ({
-      ...prev,
-      variants: (prev.variants || []).filter((_, i) => i !== index),
-    }));
+    setProduct((prev) =>
+      withVariantStockTotal(
+        prev,
+        (prev.variants || []).filter((_, i) => i !== index),
+      ),
+    );
   };
 
   const toggleVariation = (groupName) => {
@@ -361,17 +387,16 @@ export default function ProductVariantBuilder({
       }
       return next;
     });
-    setProduct((prev) => ({
-      ...prev,
-      variants: (prev.variants || []).map((v) => {
+    setProduct((prev) =>
+      withVariantStockTotal(prev, (prev.variants || []).map((v) => {
         const attrs = { ...(v.attributes || {}) };
         if (oldName in attrs) {
           attrs[trimmed] = attrs[oldName];
           delete attrs[oldName];
         }
         return { ...v, attributes: attrs };
-      }),
-    }));
+      })),
+    );
     setEditingGroup(null);
   };
 
@@ -407,7 +432,7 @@ export default function ProductVariantBuilder({
         seen.add(key);
         return true;
       });
-      return { ...prev, variants: cleaned };
+      return withVariantStockTotal(prev, cleaned);
     });
   };
 
@@ -432,9 +457,8 @@ export default function ProductVariantBuilder({
             },
       ),
     );
-    setProduct((prev) => ({
-      ...prev,
-      variants: (prev.variants || []).map((v) => {
+    setProduct((prev) =>
+      withVariantStockTotal(prev, (prev.variants || []).map((v) => {
         const attrs = { ...(v.attributes || {}) };
         let updated = { ...v };
         if (attrs[groupName] === oldValue) {
@@ -454,8 +478,8 @@ export default function ProductVariantBuilder({
           updated.name = titleFromAttributes(updated.attributes || {});
         }
         return updated;
-      }),
-    }));
+      })),
+    );
     setEditingOption(null);
   };
 
@@ -883,6 +907,8 @@ export default function ProductVariantBuilder({
                       <td className="px-3 py-3 align-top">
                         <input
                           type="number"
+                          min="0"
+                          step="1"
                           value={variant.inventory ?? ""}
                           onChange={(e) =>
                             updateVariant(index, {

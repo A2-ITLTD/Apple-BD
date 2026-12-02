@@ -25,6 +25,7 @@ export default function SearchBox({
   const wrapperRef = useRef(null);
   const inputRef = useRef(null);
   const debounceRef = useRef(null);
+  const requestIdRef = useRef(0);
 
   // close when clicking outside
   useEffect(() => {
@@ -39,10 +40,12 @@ export default function SearchBox({
   }, []);
 
   const fetchSuggestions = useCallback(async (term) => {
+    const requestId = ++requestIdRef.current;
     if (!term.trim()) {
       setSuggestions([]);
       setTotalCount(0);
       setOpen(false);
+      setLoading(false);
       return;
     }
     setLoading(true);
@@ -51,19 +54,23 @@ export default function SearchBox({
         `${API}/api/products?q=${encodeURIComponent(term.trim())}&limit=8`,
       );
       const json = await res.json();
+      if (requestId !== requestIdRef.current) return;
       const items = json.items || [];
       setSuggestions(items);
       setTotalCount(json.total || items.length);
       setOpen(true);
     } catch (err) {
-      console.error("search suggestions error", err);
+      if (requestId === requestIdRef.current) {
+        console.error("search suggestions error", err);
+      }
     } finally {
-      setLoading(false);
+      if (requestId === requestIdRef.current) setLoading(false);
     }
   }, []);
 
   const handleChange = (e) => {
     const val = e.target.value;
+    requestIdRef.current += 1;
     setQuery(val);
     setActiveIndex(-1);
     clearTimeout(debounceRef.current);
@@ -71,6 +78,7 @@ export default function SearchBox({
       setSuggestions([]);
       setTotalCount(0);
       setOpen(false);
+      setLoading(false);
       return;
     }
     debounceRef.current = setTimeout(() => fetchSuggestions(val), 280);
@@ -86,6 +94,7 @@ export default function SearchBox({
 
   const navigate = (term) => {
     if (!term.trim()) return;
+    requestIdRef.current += 1;
     setOpen(false);
     setQuery(term);
     onClose?.();

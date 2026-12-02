@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useUser } from "@/components/context/UserContext";
-import { useCart } from "@/components/context/CartContext";
+import { getItemPrice, useCart } from "@/components/context/CartContext";
 import AuthModal from "@/components/auth/AuthModal";
 import {
   FaTicketAlt,
@@ -49,7 +49,7 @@ function CouponCard({ coupon, cartSubtotal = 0 }) {
   };
 
   const isUnlocked = !coupon.progress || coupon.progress.remaining <= 0;
-  const progressPercent = coupon.progress?.percentage || 100;
+  const progressPercent = coupon.progress?.percentage ?? 100;
   const ready = coupon.canApply;
 
   return (
@@ -228,8 +228,8 @@ function CouponCard({ coupon, cartSubtotal = 0 }) {
 }
 
 export default function CouponsPage() {
-  const { user } = useUser();
-  const { cartItems } = useCart();
+  const { user, loading: userLoading } = useUser();
+  const { cartItems, cartHydrated } = useCart();
   const { t } = useLanguage();
   const [data, setData] = useState({
     eligible: [],
@@ -239,31 +239,114 @@ export default function CouponsPage() {
   const [loading, setLoading] = useState(true);
   const [showAuthModal, setShowAuthModal] = useState(false);
 
-  // Calculate cart subtotal
-  const cartSubtotal = cartItems.reduce((sum, item) => {
-    const price = item.product?.price || 0;
-    return sum + price * item.quantity;
-  }, 0);
+  // Local effective-price fallback while the server quote is being loaded.
+  const localCartSubtotal = cartItems.reduce(
+    (sum, item) => sum + getItemPrice(item) * (Number(item.quantity) || 0),
+    0,
+  );
+  const localCouponSubtotal = cartItems.reduce(
+    (sum, item) =>
+      item.product?.allowCoupons === false
+        ? sum
+        : sum + getItemPrice(item) * (Number(item.quantity) || 0),
+    0,
+  );
+  const [cartSubtotal, setCartSubtotal] = useState(0);
 
   useEffect(() => {
+    if (!cartHydrated || userLoading) return;
+    let cancelled = false;
+
     const fetchCoupons = async () => {
       try {
+        let subtotal = localCartSubtotal;
+        let couponSubtotal = localCouponSubtotal;
+        let hasCouponExcludedItems = cartItems.some(
+          (item) => item.product?.allowCoupons === false,
+        );
+        const params = new URLSearchParams(
+          window.location.search,
+        );
+        const checkoutSubtotalParam = params.get("cartSubtotal");
+        const checkoutCouponSubtotalParam = params.get("subtotal");
+        const checkoutHasExcludedParam = params.get("hasCouponExcludedItems");
+        const checkoutSubtotal = Number(checkoutSubtotalParam);
+        const checkoutCouponSubtotal = Number(checkoutCouponSubtotalParam);
+        const hasCheckoutSubtotal =
+          checkoutSubtotalParam !== null &&
+          Number.isFinite(checkoutSubtotal) &&
+          checkoutSubtotal >= 0;
+        const hasCheckoutCouponSubtotal =
+          checkoutCouponSubtotalParam !== null &&
+          Number.isFinite(checkoutCouponSubtotal) &&
+          checkoutCouponSubtotal >= 0;
+
+        // Prefer checkout's exact values when arriving via Browse Coupons. This
+        // also covers Buy Now items that are not stored in the shared cart.
+        if (hasCheckoutCouponSubtotal) {
+          couponSubtotal = checkoutCouponSubtotal;
+        }
+        if (hasCheckoutSubtotal) {
+          subtotal = checkoutSubtotal;
+        }
+        if (checkoutHasExcludedParam !== null) {
+          hasCouponExcludedItems = checkoutHasExcludedParam === "true";
+        }
+
+        // If checkout did not pass an eligible subtotal, get both values from
+        // the same server quote used for coupon validation.
+        if (!hasCheckoutCouponSubtotal && cartItems.length > 0) {
+          try {
+            const quoteResp = await fetch(`${API}/api/orders/quote`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              credentials: "include",
+              body: JSON.stringify({
+                items: cartItems.map((item) => ({
+                  productId: item.product?._id || item.product?.id,
+                  quantity: item.quantity,
+                  color: item.selectedColor || null,
+                  size: item.selectedSize || null,
+                  attributes: item.selectedAttributes || undefined,
+                })),
+              }),
+            });
+            const quote = await quoteResp.json();
+            if (quoteResp.ok && Number.isFinite(Number(quote.subtotal))) {
+              subtotal = Number(quote.subtotal);
+              couponSubtotal = Number(
+                quote.couponEligibleSubtotal ?? quote.subtotal,
+              );
+              hasCouponExcludedItems =
+                quote.hasCouponExcludedItems ?? hasCouponExcludedItems;
+            }
+          } catch (err) {
+            console.error("Failed to load coupon subtotal quote:", err);
+          }
+        }
+
+        if (cancelled) return;
+        setCartSubtotal(subtotal);
         const resp = await fetch(
-          `${API}/api/coupons?subtotal=${cartSubtotal}`,
+          `${API}/api/coupons?subtotal=${couponSubtotal}&hasCouponExcludedItems=${hasCouponExcludedItems}`,
           {
             credentials: "include",
           },
         );
         const result = await resp.json();
+        if (cancelled) return;
         setData(result);
       } catch (err) {
         console.error("Failed to fetch coupons:", err);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
     fetchCoupons();
-  }, [cartSubtotal]);
+    return () => {
+      cancelled = true;
+    };
+  }, [cartItems, cartHydrated, localCartSubtotal, localCouponSubtotal, user, userLoading]);
 
   const readyToUse = data.eligible?.filter((c) => c.canApply) || [];
   const almostUnlocked = data.almostUnlocked || [];
@@ -287,7 +370,19 @@ export default function CouponsPage() {
           <span>{t("coupons.title")}</span>
         </h1>
         <p className="text-sm text-[#6B7280] mt-1">
-          {user ? (
+          {data.isAdminSession ? (
+            <>
+              Coupons are for customer accounts.{" "}
+              <button
+                type="button"
+                onClick={() => setShowAuthModal(true)}
+                className="text-[#1D1D1F] underline"
+              >
+                Sign in as a customer
+              </button>{" "}
+              to use them.
+            </>
+          ) : user ? (
             <>{t("coupons.desc")}</>
           ) : (
             <>
@@ -305,7 +400,7 @@ export default function CouponsPage() {
       </div>
 
       {/* User status banner */}
-      {user && (
+      {user && !data.isAdminSession && (
         <div className="mb-6 flex flex-wrap gap-3">
           {data.isNewUser && (
             <div className="flex items-center gap-2 border border-gray-200 bg-gray-50 text-[#1D1D1F] px-4 py-2 rounded-lg text-sm">

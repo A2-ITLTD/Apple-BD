@@ -303,10 +303,9 @@ const SECTIONS = [
     key: "content",
     label: "Storefront Design",
     icon: SECTION_ICONS.content,
-    // Whole section unlocks with the single "content" (Storefront Design) grant;
-    // also visible to moderators who only have the Discounts (products) grant,
-    // for whom just the Discounts item below shows.
-    permissionKeys: ["content", "products.discounts"],
+    // Visible to storefront editors, catalog admins, and coupon managers;
+    // individual links below still enforce their own permissions.
+    permissionKeys: ["content", "catalog", "products.discounts"],
     matchPrefixes: [
       "/dashboard/featured",
       "/dashboard/featured-showcase",
@@ -316,6 +315,7 @@ const SECTIONS = [
       "/dashboard/typographic-hero",
       "/dashboard/promo-panels",
       "/dashboard/discounts",
+      "/dashboard/special-pages",
       "/dashboard/testimonials",
       "/dashboard/category-showcase",
       "/dashboard/why-choose-us",
@@ -380,6 +380,13 @@ const SECTIONS = [
         href: "/dashboard/discounts",
         icon: "M12 2l4 4-8 8-4-4 8-8z",
         permissionKeys: ["content", "products.discounts"],
+      },
+      {
+        key: "special-pages",
+        label: "Special Pages",
+        href: "/dashboard/special-pages",
+        icon: "M4 4h16v16H4z M8 8h8M8 12h8M8 16h5",
+        permissionKeys: ["catalog", "content"],
       },
       {
         key: "testimonials",

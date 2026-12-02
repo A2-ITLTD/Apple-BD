@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useCart } from "@/components/context/CartContext";
 import { useLanguage } from "@/components/context/LanguageContext";
@@ -157,6 +157,7 @@ function SuccessContent() {
   const [productSearch, setProductSearch] = useState("");
   const [searchResults, setSearchResults] = useState([]);
   const [searchLoading, setSearchLoading] = useState(false);
+  const searchRequestRef = useRef(0);
 
   const API = process.env.NEXT_PUBLIC_API_URL || "https://api.applebd.com";
   const PHONE = process.env.NEXT_PUBLIC_STORE_PHONE || "+8801643007383";
@@ -326,9 +327,11 @@ function SuccessContent() {
 
 
   const searchProducts = async (q) => {
+    const requestId = ++searchRequestRef.current;
     const trimmed = q.trim();
     if (!trimmed) {
       setSearchResults([]);
+      setSearchLoading(false);
       return;
     }
     setSearchLoading(true);
@@ -337,6 +340,7 @@ function SuccessContent() {
         `${API}/api/products?q=${encodeURIComponent(trimmed)}&limit=6&status=published`,
       );
       const d = await r.json();
+      if (requestId !== searchRequestRef.current) return;
       setSearchResults(
         Array.isArray(d.items)
           ? d.items
@@ -345,9 +349,9 @@ function SuccessContent() {
             : [],
       );
     } catch {
-      setSearchResults([]);
+      if (requestId === searchRequestRef.current) setSearchResults([]);
     } finally {
-      setSearchLoading(false);
+      if (requestId === searchRequestRef.current) setSearchLoading(false);
     }
   };
 
@@ -892,6 +896,7 @@ function SuccessContent() {
                                 key={product._id}
                                 product={product}
                                 onAdd={(color, size, qty, price, attributes) => {
+                                  searchRequestRef.current += 1;
                                   setPendingNewItems((prev) => [
                                     ...prev,
                                     {
@@ -905,6 +910,7 @@ function SuccessContent() {
                                   ]);
                                   setSearchResults([]);
                                   setProductSearch("");
+                                  setSearchLoading(false);
                                 }}
                               />
                             ))}

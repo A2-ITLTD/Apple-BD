@@ -9,6 +9,7 @@ import DetailedDescriptionBuilder from "@/components/dashboard/Product/DetailedD
 import MediaPicker from "@/components/dashboard/MediaPicker";
 import ProductVariantBuilder from "@/components/dashboard/Product/ProductVariantBuilder";
 import ProductAsideSections from "@/components/dashboard/Product/ProductAsideSections";
+import SpecialPageSelector from "@/components/dashboard/Product/SpecialPageSelector";
 import { uploadImageDirect, MAX_UPLOAD_BYTES } from "@/lib/uploadImage";
 
 const DEFAULT_BADGE_OPTIONS = [
@@ -163,6 +164,7 @@ export default function ProductCreate() {
     description: "",
     detailedDescription: "",
     category: "",
+    specialPageIds: [],
     department: "",
     images: [],
     variants: [],
@@ -200,6 +202,7 @@ export default function ProductCreate() {
     seo: { title: "", description: "", keywords: "" },
     featured: false,
     coupon: false,
+    allowCoupons: true,
     flashSale: false,
     clearance: false,
     freeShipping: false,
@@ -661,31 +664,31 @@ export default function ProductCreate() {
   };
 
   const onAddVariant = () => {
-    setProduct((p) => ({
-      ...p,
-      variants: [
+    setProduct((p) => {
+      const variants = [
         ...(p.variants || []),
         {
           name: "",
           color: { name: "", hex: "#000000" },
           size: "",
           price: undefined,
-          inventory: undefined,
+          inventory: 0,
           attributes: {},
         },
-      ],
-    }));
+      ];
+      return { ...p, variants, inventory: variants.reduce((sum, v) => sum + (Number(v.inventory) || 0), 0) };
+    });
   };
   const onRemoveVariant = (idx) =>
-    setProduct((p) => ({
-      ...p,
-      variants: p.variants.filter((_, i) => i !== idx),
-    }));
+    setProduct((p) => {
+      const variants = p.variants.filter((_, i) => i !== idx);
+      return { ...p, variants, inventory: variants.reduce((sum, v) => sum + (Number(v.inventory) || 0), 0) };
+    });
   const onChangeVariant = (idx, patch) =>
     setProduct((p) => {
       const arr = [...(p.variants || [])];
       arr[idx] = { ...(arr[idx] || {}), ...patch };
-      return { ...p, variants: arr };
+      return { ...p, variants: arr, inventory: arr.reduce((sum, v) => sum + (Number(v.inventory) || 0), 0) };
     });
 
   const recalcReviews = (reviews) => {
@@ -1057,6 +1060,7 @@ export default function ProductCreate() {
                         </select>
                       </div>
                     </div>
+                    <SpecialPageSelector product={product} setProduct={setProduct} />
 
                   </div>
                 </section>
@@ -1119,7 +1123,7 @@ export default function ProductCreate() {
                     },
                     {
                       field: "coupon",
-                      label: "Coupon",
+                      label: "Coupon Badge",
                       color: "bg-teal-100 text-teal-800",
                     },
                     {

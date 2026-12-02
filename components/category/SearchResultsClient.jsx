@@ -43,23 +43,28 @@ export default function SearchResultsClient() {
       brands: new Set(),
       minRating: null,
     });
+    const controller = new AbortController();
     setLoading(true);
     (async () => {
       try {
         const res = await fetch(
           `${API}/api/products?q=${encodeURIComponent(query.trim())}&limit=100`,
+          { signal: controller.signal },
         );
         const json = await res.json();
+        if (controller.signal.aborted) return;
         const items = json.items || [];
         setAllProducts(items);
         setTotal(json.total || items.length);
       } catch (err) {
+        if (err.name === "AbortError") return;
         console.error("search results error", err);
         setAllProducts([]);
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     })();
+    return () => controller.abort();
   }, [query]);
 
   // live filtered list — reacts instantly to any filter change

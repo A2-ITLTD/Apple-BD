@@ -35,6 +35,7 @@ import {
   getVariantExtraGroups,
   getAvailableValues,
   resolveVariantByAttrs,
+  getMissingVariantSelections,
 } from "@/components/cart/VariantEditModal";
 import RelatedProducts from "@/components/product/RelatedProducts";
 import ProductCard from "@/components/product/ProductCard";
@@ -531,6 +532,29 @@ export default function ProductDetails({ product, relatedProducts = [] }) {
         resolveVariantByAttrs(product, selectedAttributes) ||
         colorSizeVariant
       : colorSizeVariant;
+  const stockSelectionComplete = getMissingVariantSelections(product, {
+    selectedColor: selectedColor?.name,
+    selectedSize,
+    selectedAttributes,
+  }).length === 0;
+  const stockVariant = stockSelectionComplete
+    ? selectedVariant || (product.variants?.length === 1 ? product.variants[0] : null)
+    : null;
+  const stockForDisplay = stockVariant
+    ? Math.max(0, Number(stockVariant.inventory) || 0)
+    : Array.isArray(product.variants) && product.variants.length
+      ? product.variants.reduce((sum, variant) => sum + Math.max(0, Number(variant.inventory) || 0), 0)
+      : inventory;
+  const tracksProductStock = product.trackInventory !== false && !product.allowOverselling;
+  const stockBadgeInventory = tracksProductStock ? stockForDisplay : null;
+  const stockAvailability =
+    availability === "pre_order"
+      ? availability
+      : Array.isArray(product.variants) && product.variants.length
+        ? tracksProductStock
+          ? stockForDisplay > 0 ? "in_stock" : "out_of_stock"
+          : availability === "out_of_stock" ? "out_of_stock" : "in_stock"
+        : availability;
   const { price, compareAtPrice, discountPct } = selectedVariant
     ? getDisplayPrice(product, selectedVariant)
     : {
@@ -843,7 +867,7 @@ export default function ProductDetails({ product, relatedProducts = [] }) {
             )}
 
             {/* Stock */}
-            <StockBadge inventory={inventory} availability={availability} />
+            <StockBadge inventory={stockBadgeInventory} availability={stockAvailability} />
 
             {/* Color swatches */}
             {productColors.length > 0 && (

@@ -54,6 +54,7 @@ DirectoryIndex index.html
   RewriteRule ^blog/([^/]+)/?$ /blog/__placeholder__/index.html [L]
   RewriteRule ^category/([^/]+)/([^/]+)/?$ /category/__placeholder__/__placeholder__/index.html [L]
   RewriteRule ^category/([^/]+)/?$ /category/__placeholder__/index.html [L]
+  RewriteRule ^special/([^/]+)/?$ /special/__placeholder__/index.html [L]
   RewriteRule ^barcode/([^/]+)/?$ /barcode/__placeholder__/index.html [L]
   RewriteRule ^scan/([^/]+)/?$ /scan/__placeholder__/index.html [L]
   RewriteRule ^tag/([^/]+)/?$ /tag/best-seller/index.html [L]

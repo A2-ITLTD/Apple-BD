@@ -15,6 +15,7 @@ import DetailedDescriptionBuilder from "@/components/dashboard/Product/DetailedD
 import MediaPicker from "@/components/dashboard/MediaPicker";
 import ProductVariantBuilder from "@/components/dashboard/Product/ProductVariantBuilder";
 import ProductAsideSections from "@/components/dashboard/Product/ProductAsideSections";
+import SpecialPageSelector from "@/components/dashboard/Product/SpecialPageSelector";
 import Link from "next/link";
 import { uploadImageDirect, MAX_UPLOAD_BYTES } from "@/lib/uploadImage";
 import { hasPermission } from "@/lib/permissions";
@@ -171,6 +172,7 @@ export default function ProductEdit({ productId }) {
     description: "",
     detailedDescription: "",
     category: "",
+    specialPageIds: [],
     department: "",
     images: [],
     variants: [],
@@ -198,6 +200,7 @@ export default function ProductEdit({ productId }) {
     seo: { title: "", description: "", keywords: "" },
     featured: false,
     coupon: false,
+    allowCoupons: true,
     flashSale: false,
     clearance: false,
     freeShipping: false,
@@ -553,6 +556,7 @@ export default function ProductEdit({ productId }) {
           }
           p.featured = !!p.featured;
           p.coupon = !!p.coupon;
+          p.allowCoupons = p.allowCoupons !== false;
           p.flashSale = !!p.flashSale;
           p.clearance = !!p.clearance;
           p.freeShipping = !!p.freeShipping;
@@ -788,31 +792,31 @@ export default function ProductEdit({ productId }) {
   };
 
   const onAddVariant = () => {
-    setProduct((p) => ({
-      ...p,
-      variants: [
+    setProduct((p) => {
+      const variants = [
         ...(p.variants || []),
         {
           name: "",
           color: { name: "", hex: "#000000" },
           size: "",
           price: undefined,
-          inventory: undefined,
+          inventory: 0,
           attributes: {},
         },
-      ],
-    }));
+      ];
+      return { ...p, variants, inventory: variants.reduce((sum, v) => sum + (Number(v.inventory) || 0), 0) };
+    });
   };
   const onRemoveVariant = (idx) =>
-    setProduct((p) => ({
-      ...p,
-      variants: p.variants.filter((_, i) => i !== idx),
-    }));
+    setProduct((p) => {
+      const variants = p.variants.filter((_, i) => i !== idx);
+      return { ...p, variants, inventory: variants.reduce((sum, v) => sum + (Number(v.inventory) || 0), 0) };
+    });
   const onChangeVariant = (idx, patch) =>
     setProduct((p) => {
       const arr = [...(p.variants || [])];
       arr[idx] = { ...(arr[idx] || {}), ...patch };
-      return { ...p, variants: arr };
+      return { ...p, variants: arr, inventory: arr.reduce((sum, v) => sum + (Number(v.inventory) || 0), 0) };
     });
 
   const recalcReviews = (reviews) => {
@@ -1300,6 +1304,7 @@ export default function ProductEdit({ productId }) {
                         </select>
                       </div>
                     </div>
+                    <SpecialPageSelector product={product} setProduct={setProduct} />
 
                   </div>
                 </section>
@@ -1363,7 +1368,7 @@ export default function ProductEdit({ productId }) {
                     },
                     {
                       field: "coupon",
-                      label: "Coupon",
+                      label: "Coupon Badge",
                       color: "bg-teal-100 text-teal-800",
                     },
                     {
@@ -1632,10 +1637,27 @@ export default function ProductEdit({ productId }) {
                   />
                 </div>
                 <div>
-                  <label className={labelClass}>Stock Quantity</label>
+                  <label className={labelClass}>
+                    {product.variants?.length
+                      ? "Total Stock (from variants)"
+                      : "Stock Quantity"}
+                  </label>
+                  {product.variants?.length > 0 && (
+                    <p className="mt-1 text-xs text-amber-700">
+                      Automatically calculated from the stock quantities in the variant rows.
+                    </p>
+                  )}
                   <input
                     type="number"
-                    value={product.inventory ?? ""}
+                    min="0"
+                    step="1"
+                    value={product.variants?.length
+                      ? product.variants.reduce(
+                          (sum, variant) => sum + Math.max(0, Number(variant.inventory) || 0),
+                          0,
+                        )
+                      : product.inventory ?? ""}
+                    readOnly={product.variants?.length > 0}
                     onChange={(e) =>
                       setProduct((p) => ({
                         ...p,
@@ -1645,7 +1667,7 @@ export default function ProductEdit({ productId }) {
                             : Number(e.target.value),
                       }))
                     }
-                    className={inputClass}
+                    className={`${inputClass}${product.variants?.length ? " cursor-not-allowed bg-gray-50" : ""}`}
                     placeholder="0"
                   />
                 </div>
@@ -1813,10 +1835,27 @@ export default function ProductEdit({ productId }) {
 
               {/* Inventory */}
               <div>
-                <label className={labelClass}>Stock Quantity</label>
+                <label className={labelClass}>
+                  {product.variants?.length
+                    ? "Total Stock (from variants)"
+                    : "Stock Quantity"}
+                </label>
+                {product.variants?.length > 0 && (
+                  <p className="mt-1 text-xs text-amber-700">
+                    Automatically calculated from the stock quantities in the variant rows.
+                  </p>
+                )}
                 <input
                   type="number"
-                  value={product.inventory ?? ""}
+                  min="0"
+                  step="1"
+                  value={product.variants?.length
+                    ? product.variants.reduce(
+                        (sum, variant) => sum + Math.max(0, Number(variant.inventory) || 0),
+                        0,
+                      )
+                    : product.inventory ?? ""}
+                  readOnly={product.variants?.length > 0}
                   onChange={(e) =>
                     setProduct((p) => ({
                       ...p,
@@ -1826,7 +1865,7 @@ export default function ProductEdit({ productId }) {
                           : Number(e.target.value),
                     }))
                   }
-                  className={inputClass}
+                  className={`${inputClass}${product.variants?.length ? " cursor-not-allowed bg-gray-50" : ""}`}
                   placeholder="0"
                 />
               </div>

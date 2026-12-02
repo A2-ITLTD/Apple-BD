@@ -44,6 +44,11 @@ function fmt(date) {
   });
 }
 
+function productHrefForOrderItem(item) {
+  const id = item?.productId ? String(item.productId) : "";
+  return id ? `/product/${encodeURIComponent(id)}/` : null;
+}
+
 // "23 August, 10:56 am by tahsin" — how the dashboard shows who last edited
 // an order and when.
 function fmtEditedBy(entry) {
@@ -577,79 +582,109 @@ export default function OrderDetails({ orderId }) {
                     </td>
                   </tr>
                 )}
-                {editItems.map((item, i) => (
-                  <tr key={i} className="hover:bg-gray-50 transition-colors">
-                    <td className="px-5 py-4">
-                      <div className="flex items-center gap-3">
-                        {item.image ? (
-                          <img
-                            src={item.image}
-                            alt=""
-                            className="w-12 h-12 rounded-lg object-cover border"
-                          />
-                        ) : (
-                          <div className="w-12 h-12 rounded-lg bg-gray-100 border flex items-center justify-center text-gray-400 text-xs">
-                            N/A
-                          </div>
-                        )}
-                        <div>
-                          <p className="font-medium text-gray-800">
-                            {item.title}
-                          </p>
-                          <p className="text-xs text-gray-500">
-                            ৳ {item.price?.toLocaleString()}
-                          </p>
-                          {productVariantsMap[String(item.productId)]
-                            ?.variants?.length ? (
-                            <div className="mt-1.5">
-                              <OrderItemVariantEditor
-                                product={
-                                  productVariantsMap[String(item.productId)]
-                                }
-                                color={item.color}
-                                size={item.size}
-                                attributes={item.attributes}
-                                accent="dark"
-                                layout="dropdown"
-                                onChange={(sel) => updateItemVariant(i, sel)}
+                {editItems.map((item, i) => {
+                  const productHref = productHrefForOrderItem(item);
+                  return (
+                    <tr key={i} className="hover:bg-gray-50 transition-colors">
+                      <td className="px-5 py-4">
+                        <div className="flex items-center gap-3">
+                          {item.image ? (
+                            productHref ? (
+                              <Link
+                                href={productHref}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={`Open ${item.title} product page`}
+                                className="block h-12 w-12 shrink-0"
+                              >
+                                <img
+                                  src={item.image}
+                                  alt=""
+                                  className="block h-12 w-12 shrink-0 rounded-lg object-cover border"
+                                />
+                              </Link>
+                            ) : (
+                              <img
+                                src={item.image}
+                                alt=""
+                                className="block h-12 w-12 shrink-0 rounded-lg object-cover border"
                               />
-                            </div>
-                          ) : (
-                            variantLabel(item) && (
-                              <p className="text-xs text-gray-500">
-                                {variantLabel(item)}
-                              </p>
                             )
+                          ) : (
+                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border bg-gray-100 text-xs text-gray-400">
+                              N/A
+                            </div>
                           )}
+                          <div>
+                            {productHref ? (
+                              <Link
+                                href={productHref}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="font-medium text-gray-800 hover:underline"
+                              >
+                                {item.title}
+                              </Link>
+                            ) : (
+                              <p className="font-medium text-gray-800">
+                                {item.title}
+                              </p>
+                            )}
+                            <p className="text-xs text-gray-500">
+                              ৳ {item.price?.toLocaleString()}
+                            </p>
+                            {productVariantsMap[String(item.productId)]
+                              ?.variants?.length ? (
+                              <div className="mt-1.5">
+                                <OrderItemVariantEditor
+                                  product={
+                                    productVariantsMap[String(item.productId)]
+                                  }
+                                  color={item.color}
+                                  size={item.size}
+                                  attributes={item.attributes}
+                                  accent="dark"
+                                  layout="dropdown"
+                                  onChange={(sel) => updateItemVariant(i, sel)}
+                                />
+                              </div>
+                            ) : (
+                              variantLabel(item) && (
+                                <p className="text-xs text-gray-500">
+                                  {variantLabel(item)}
+                                </p>
+                              )
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    </td>
-                    <td className="px-5 py-4 text-center">
-                      <input
-                        type="number"
-                        min={1}
-                        value={item.quantity}
-                        disabled={saving}
-                        onChange={(e) => updateItemQty(i, e.target.value)}
-                        className="w-16 text-center border border-gray-200 px-2 py-1.5 rounded-xl text-sm outline-none transition focus:ring-2 focus:ring-[#1D1D1F] focus:border-[#1D1D1F]"
-                      />
-                    </td>
-                    <td className="px-5 py-4 text-right font-semibold text-gray-800">
-                      ৳ {(item.price * item.quantity).toLocaleString()}
-                    </td>
-                    <td className="px-2 py-4">
-                      <button
-                        type="button"
-                        onClick={() => removeItem(i)}
-                        disabled={saving}
-                        className="text-gray-300 hover:text-red-500 disabled:opacity-30"
-                        title="Remove item"
-                      >
-                        ×
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                      <td className="px-5 py-4 text-center">
+                        <input
+                          type="number"
+                          min={1}
+                          value={item.quantity}
+                          disabled={saving}
+                          onChange={(e) => updateItemQty(i, e.target.value)}
+                          className="w-16 text-center border border-gray-200 px-2 py-1.5 rounded-xl text-sm outline-none transition focus:ring-2 focus:ring-[#1D1D1F] focus:border-[#1D1D1F]"
+                        />
+                      </td>
+                      <td className="px-5 py-4 text-right font-semibold text-gray-800">
+                        ৳ {(item.price * item.quantity).toLocaleString()}
+                      </td>
+                      <td className="px-2 py-4">
+                        <button
+                          type="button"
+                          onClick={() => removeItem(i)}
+                          disabled={saving}
+                          className="text-gray-300 hover:text-red-500 disabled:opacity-30"
+                          title="Remove item"
+                        >
+                          ×
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
             {/* Add product — search the catalog and append a new line item */}

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useRef, useCallback } from "react";
+import React, { useEffect, useState, useRef, useCallback, useMemo } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import ProductCard from "@/components/product/ProductCard";
 import ProductFilters from "@/components/product/ProductFilters";
@@ -19,7 +19,7 @@ const emptyFilters = () => ({
   priceRange: [0, 0], expandedSubIds: new Set(), brands: new Set(), minRating: null,
 });
 
-export default function AllProductsClient() {
+export default function AllProductsClient({ fixedProductIds, specialCategoryIds, pageTitle = "All Products", pageDescription = "Browse our complete variety of collections", pageBanner = "" }) {
   const router = useRouter();
   const pathname = usePathname() || "";
   const {
@@ -49,6 +49,10 @@ export default function AllProductsClient() {
   const chipBarRef = useRef(null);
   const [chipScroll, setChipScroll] = useState({ left: false, right: false });
   const [sortOption, setSortOption] = useState("position");
+  const [searchText, setSearchText] = useState("");
+  const hasFixedProductIds = Array.isArray(fixedProductIds);
+  const fixedProductCount = hasFixedProductIds ? fixedProductIds.length : -1;
+  const fixedIdsKey = hasFixedProductIds ? fixedProductIds.join(",") : "";
   const [activeFilters, setActiveFilters] = useState({
     priceRange: [0, 0],
     expandedSubIds: new Set(),
@@ -144,6 +148,14 @@ export default function AllProductsClient() {
         params.set("page", String(currentPage));
         params.set("limit", String(PRODUCTS_PER_PAGE));
         params.set("sort", sortOption);
+        if (hasFixedProductIds) {
+          if (fixedProductCount === 0) {
+            if (current) { setProducts([]); setTotalProducts(0); setProductsLoadedOnce(true); }
+            return;
+          }
+          params.set("ids", fixedIdsKey);
+        }
+        if (searchText.trim()) params.set("q", searchText.trim());
 
         if (
           activeFilters.expandedSubIds &&
@@ -212,7 +224,7 @@ export default function AllProductsClient() {
       current = false;
       controller.abort();
     };
-  }, [currentPage, sortOption, activeFilters, activeCategoryId, activeCategoryIds, descendantMap, requestVersion]);
+  }, [currentPage, sortOption, activeFilters, activeCategoryId, activeCategoryIds, descendantMap, requestVersion, fixedIdsKey, hasFixedProductIds, fixedProductCount, searchText]);
 
   const collectCategoryIds = (id) => {
     const ids = [String(id)];
@@ -259,6 +271,28 @@ export default function AllProductsClient() {
   const totalPages = Math.max(1, Math.ceil(totalProducts / PRODUCTS_PER_PAGE));
 
   const mainCategories = getMainCategories();
+  const scopedCategoryIds = useMemo(() => {
+    if (!hasFixedProductIds || !Array.isArray(specialCategoryIds)) return null;
+    const ids = new Set(specialCategoryIds.map((id) => String(id?._id || id)));
+    for (const categoryId of [...ids]) {
+      let category = categoriesMap[categoryId];
+      while (category) {
+        const parent = category.parent;
+        const parentId = parent && typeof parent === "object" ? parent._id : parent;
+        if (!parentId) break;
+        ids.add(String(parentId));
+        category = categoriesMap[String(parentId)];
+      }
+    }
+    return ids;
+  }, [hasFixedProductIds, specialCategoryIds, categoriesMap]);
+  const visibleMainCategories = scopedCategoryIds
+    ? mainCategories.filter((category) => scopedCategoryIds.has(String(category._id)))
+    : mainCategories;
+  const visibleCategoryTree = scopedCategoryIds
+    ? categoryTree.filter((category) => scopedCategoryIds.has(String(category._id)))
+    : categoryTree;
+  const hasPageProducts = !hasFixedProductIds || fixedProductCount > 0;
 
   // Re-evaluate the chip-scroll arrows whenever the category list changes or the
   // window resizes (chip row width shifts between breakpoints).
@@ -341,24 +375,25 @@ export default function AllProductsClient() {
               Home
             </Link>
             <span className="text-gray-300">/</span>
-            <span className="text-[#1D1D1F] font-medium">All Products</span>
+            <span className="text-[#1D1D1F] font-medium">{hasFixedProductIds ? pageTitle : "All Products"}</span>
           </nav>
 
 
-          <PageBanner placement="all-products" />
+          {pageBanner ? <img src={pageBanner} alt="" className="relative mx-auto mb-5 max-h-80 w-full rounded-2xl object-cover" /> : <PageBanner placement="all-products" />}
           <div className="relative mx-auto mt-4 max-w-7xl text-center sm:mt-5">
             <h1 className="text-2xl font-bold tracking-tight text-[#1F2937] sm:text-3xl md:text-4xl">
-              All Products
+              {pageTitle}
             </h1>
             <p className="mt-1.5 text-sm leading-relaxed text-[#6B7280] sm:text-base">
-              Browse our complete variety of collections
+              {pageDescription}
             </p>
+            <input type="search" value={searchText} onChange={(e) => { setSearchText(e.target.value); setCurrentPage(1); }} placeholder={`Search ${hasFixedProductIds ? pageTitle.toLowerCase() : "all"} products...`} aria-label="Search products" className="mx-auto mt-4 w-full max-w-xl rounded-full border border-gray-300 bg-white px-5 py-3 text-sm shadow-sm outline-none focus:border-gray-600" />
           </div>
         </div>
       </div>
 
       <div className="max-w-7xl mx-auto px-3 py-2">
-        <AdSlot page="allProductsPage" className="w-full" />
+        {!hasFixedProductIds && <AdSlot page="allProductsPage" className="w-full" />}
       </div>
 
       {/* ── Listing area ── */}
@@ -366,7 +401,7 @@ export default function AllProductsClient() {
         <div className="max-w-7xl mx-auto px-1.5 sm:px-4 lg:px-8 py-3 sm:py-8 mb-3">
           {/* Main categories row — chips filter the listing in-place so the
               full row stays visible with the selected category highlighted. */}
-          {mainCategories.length > 0 && (
+          {visibleMainCategories.length > 0 && (
             <div className="relative mb-3 sm:mb-6">
               {/* Left arrow — only when there are chips hidden to the left */}
               {chipScroll.left && (
@@ -398,7 +433,13 @@ export default function AllProductsClient() {
                 <button
                   type="button"
                   onClick={() => {
-                    selectCategory(null);
+                    if (hasFixedProductIds) {
+                      setActiveCategoryId(null);
+                      setActiveCategoryIds(null);
+                      setCurrentPage(1);
+                    } else {
+                      selectCategory(null);
+                    }
                   }}
                   className={`shrink-0 h-7 sm:h-9 px-2.5 sm:px-4 inline-flex items-center rounded-full text-xs sm:text-sm font-medium ${
                     !activeCategoryId ? "glass-chip-active" : "glass-chip"
@@ -406,16 +447,22 @@ export default function AllProductsClient() {
                 >
                   All
                 </button>
-                {mainCategories.map((cat) => {
+                {visibleMainCategories.map((cat) => {
                   const isActive =
                     String(cat._id) === String(activeCategoryId);
                   return (
                     <button
                       key={cat._id}
                       type="button"
-                        onClick={() => {
+                      onClick={() => {
+                        if (hasFixedProductIds) {
+                          setActiveCategoryId(cat._id);
+                          setActiveCategoryIds(collectCategoryIds(cat._id));
+                          setCurrentPage(1);
+                        } else {
                           selectCategory(cat);
-                        }}
+                        }
+                      }}
                       className={`shrink-0 h-7 sm:h-9 px-2.5 sm:px-4 inline-flex items-center rounded-full text-xs sm:text-sm font-medium ${
                         isActive ? "glass-chip-active" : "glass-chip"
                       }`}
@@ -451,7 +498,7 @@ export default function AllProductsClient() {
           )}
 
           {/* Mobile sticky filter/sort bar */}
-          <div className="lg:hidden sticky top-16 z-30 -mx-1.5 px-1.5 py-1.5 mb-2 sm:mb-4 bg-[#EDF2F7]/95 backdrop-blur border-b border-gray-100">
+          {hasPageProducts && <div className="lg:hidden sticky top-16 z-30 -mx-1.5 px-1.5 py-1.5 mb-2 sm:mb-4 bg-[#EDF2F7]/95 backdrop-blur border-b border-gray-100">
             <div className="grid grid-cols-[auto_1fr_auto] gap-2 items-center">
               <button
                 type="button"
@@ -485,10 +532,10 @@ export default function AllProductsClient() {
                 {totalProducts > 0 ? totalProducts : "—"}
               </div>
             </div>
-          </div>
+          </div>}
 
           {/* Mobile filter drawer */}
-          {showMobileFilters && (
+          {showMobileFilters && hasPageProducts && (
             <div className="fixed inset-0 z-50 lg:hidden">
               <button
                 type="button"
@@ -509,7 +556,7 @@ export default function AllProductsClient() {
                   <ProductFilters
                     key={`mobile-${activeCategoryId || "all"}`}
                     products={products}
-                    subcategories={categoryTree}
+                    subcategories={visibleCategoryTree}
                     descendantMap={descendantMap}
                     categoryLabel="Categories"
                     onChange={(f) => {
@@ -532,7 +579,7 @@ export default function AllProductsClient() {
               <ProductFilters
                 key={`desktop-${activeCategoryId || "all"}`}
                 products={products}
-                subcategories={categoryTree}
+                subcategories={visibleCategoryTree}
                 descendantMap={descendantMap}
                 categoryLabel="Categories"
                 onChange={(f) => {
@@ -547,7 +594,7 @@ export default function AllProductsClient() {
               className={`col-span-12 ${showDesktopFilters ? "lg:col-span-9" : "lg:col-span-12"}`}
             >
               {/* Desktop toolbar */}
-              <div className="hidden lg:flex items-center justify-between gap-4 bg-white border border-gray-100 rounded-2xl shadow-sm px-5 py-3 mb-5">
+              {hasPageProducts && <div className="hidden lg:flex items-center justify-between gap-4 bg-white border border-gray-100 rounded-2xl shadow-sm px-5 py-3 mb-5">
                 <div className="flex items-center gap-4">
                   <button
                     type="button"
@@ -584,7 +631,7 @@ export default function AllProductsClient() {
                     setCurrentPage(1);
                   }}
                 />
-              </div>
+              </div>}
 
               {loadingProducts && products.length === 0 ? (
                 <div

@@ -29,6 +29,11 @@ export default function ProductAsideSections({
   });
   const { user } = useUser();
   const canSeeBuyingPrice = hasPermission(user, "products.buying_price");
+  const hasVariants = (product.variants || []).length > 0;
+  const totalVariantStock = (product.variants || []).reduce(
+    (sum, variant) => sum + Math.max(0, Number(variant.inventory) || 0),
+    0,
+  );
 
   // --- Dropshipping cost & packaging cost: pulled from their dashboard
   // list pages, with a quick inline add/edit so admins don't have to leave
@@ -212,7 +217,7 @@ export default function ProductAsideSections({
     {
       field: "coupon",
       key: "flag:coupon",
-      label: "Coupon",
+      label: "Coupon Badge",
       color: "bg-teal-100 text-teal-800",
     },
     {
@@ -902,10 +907,20 @@ export default function ProductAsideSections({
             </p>
           </div>
           <div>
-            <label className={labelClass}>Stock Quantity</label>
+            <label className={labelClass}>
+              {hasVariants ? "Total Stock (from variants)" : "Stock Quantity"}
+            </label>
+            {hasVariants && (
+              <p className="mt-1 text-xs text-amber-700">
+                Automatically calculated from the stock quantities in the variant rows.
+              </p>
+            )}
             <input
               type="number"
-              value={product.inventory ?? ""}
+              min="0"
+              step="1"
+              value={hasVariants ? totalVariantStock : product.inventory ?? ""}
+              readOnly={hasVariants}
               onChange={(e) =>
                 setProduct((p) => ({
                   ...p,
@@ -913,7 +928,7 @@ export default function ProductAsideSections({
                     e.target.value === "" ? undefined : Number(e.target.value),
                 }))
               }
-              className={inputClass}
+              className={`${inputClass}${hasVariants ? " cursor-not-allowed bg-gray-50" : ""}`}
               placeholder="0"
             />
           </div>
@@ -1037,6 +1052,34 @@ export default function ProductAsideSections({
             >
               <span
                 className={`inline-block h-4 w-4 mt-0.5 rounded-full bg-white shadow transition-transform ${product.allowOverselling ? "translate-x-4" : "translate-x-0.5"}`}
+              />
+            </button>
+          </div>
+
+          <div className="flex items-start justify-between gap-3 rounded-lg border border-gray-200 p-3">
+            <div>
+              <p className="text-xs font-semibold text-gray-700">
+                Allow Coupons
+              </p>
+              <p className="text-xs text-gray-400 mt-0.5">
+                When off, this product is excluded from coupon discounts and minimum-spend totals. Free-shipping coupons require every product to allow coupons.
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={product.allowCoupons !== false}
+              aria-label="Allow coupons for this product"
+              onClick={() =>
+                setProduct((p) => ({
+                  ...p,
+                  allowCoupons: p.allowCoupons === false,
+                }))
+              }
+              className={`relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors focus:outline-none ${product.allowCoupons !== false ? "bg-green-500" : "bg-gray-200"}`}
+            >
+              <span
+                className={`inline-block h-4 w-4 mt-0.5 rounded-full bg-white shadow transition-transform ${product.allowCoupons !== false ? "translate-x-4" : "translate-x-0.5"}`}
               />
             </button>
           </div>

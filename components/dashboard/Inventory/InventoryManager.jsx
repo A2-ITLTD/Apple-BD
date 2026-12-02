@@ -216,7 +216,13 @@ export default function InventoryManager() {
                   : totalStock <= threshold
                     ? "low_stock"
                     : "in_stock";
-              return { ...it, variants: newVariants, totalStock, stockStatus };
+              return {
+                ...it,
+                variants: newVariants,
+                inventory: totalStock,
+                totalStock,
+                stockStatus,
+              };
             } else {
               const threshold = it.lowStockThreshold ?? 5;
               const stockStatus =

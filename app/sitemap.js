@@ -59,14 +59,16 @@ export default async function sitemap() {
   let productRoutes = [];
   let categoryRoutes = [];
   let blogRoutes = [];
+  let specialPageRoutes = [];
 
   try {
-    const [products, catRes, blogRes] = await Promise.all([
+    const [products, catRes, blogRes, specialRes] = await Promise.all([
       fetchAllProductIds(),
       fetch(`${API}/api/products/categories`, { cache: "force-cache" }),
       fetch(`${API}/api/blog?limit=500&status=published`, {
         cache: "force-cache",
       }),
+      fetch(`${API}/api/special-pages`, { cache: "force-cache" }),
     ]);
 
     productRoutes = products.map((p) => ({
@@ -98,9 +100,19 @@ export default async function sitemap() {
           priority: 0.6,
         }));
     }
+
+    if (specialRes.ok) {
+      const { items = [] } = await specialRes.json();
+      specialPageRoutes = items.filter((p) => p.slug).map((p) => ({
+        url: `${SITE_URL}/special/${p.slug}`,
+        lastModified: p.updatedAt ? new Date(p.updatedAt) : new Date(),
+        changeFrequency: "daily",
+        priority: 0.7,
+      }));
+    }
   } catch {
     // Gracefully fall back to static routes if API is unavailable during build
   }
 
-  return [...staticRoutes, ...categoryRoutes, ...productRoutes, ...blogRoutes];
+  return [...staticRoutes, ...categoryRoutes, ...productRoutes, ...blogRoutes, ...specialPageRoutes];
 }

@@ -39,13 +39,16 @@ export default function CheckoutPage() {
     () => (buyNowMode ? (buyNowItem ? [buyNowItem] : []) : cartItems),
     [buyNowMode, buyNowItem, cartItems],
   );
-  const { user } = useUser();
+  const { user, loading: userLoading, refreshUser } = useUser();
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showRewardsModal, setShowRewardsModal] = useState(false);
   // All financial values come from the server quote — never calculated client-side
   const [quote, setQuote] = useState({
     items: [],
     subtotal: 0,
+    couponEligibleSubtotal: 0,
+    couponExcludedSubtotal: 0,
+    hasCouponExcludedItems: false,
     baseShipping: 0,
     shipping: 0,
     autoDiscount: 0,
@@ -71,6 +74,7 @@ export default function CheckoutPage() {
   const [appliedCoupons, setAppliedCoupons] = useState([]); // array of coupon codes
   const appliedCouponsRef = useRef([]); // ref so effect always reads latest value
   const [couponMsg, setCouponMsg] = useState(null); // { type: 'success'|'error', text }
+  const [couponAuthChecking, setCouponAuthChecking] = useState(false);
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
   const orderPlaced = useRef(false);
   const [previousAddresses, setPreviousAddresses] = useState([]);
@@ -277,11 +281,11 @@ export default function CheckoutPage() {
   );
 
   // Fetch progress indicators
-  const fetchProgress = useCallback(async (subtotal) => {
+  const fetchProgress = useCallback(async (eligibleSubtotal, cartSubtotal = eligibleSubtotal, hasCouponExcludedItems = false) => {
     const API = process.env.NEXT_PUBLIC_API_URL || "https://api.applebd.com";
     try {
       const resp = await fetch(
-        `${API}/api/coupons/progress?subtotal=${subtotal}`,
+        `${API}/api/coupons/progress?subtotal=${eligibleSubtotal}&cartSubtotal=${cartSubtotal}&hasCouponExcludedItems=${hasCouponExcludedItems}`,
         {
           credentials: "include",
         },
@@ -294,6 +298,8 @@ export default function CheckoutPage() {
   }, []);
 
   useEffect(() => {
+    if (userLoading) return;
+
     if (!user) {
       setPreviousAddresses([]);
       return;
@@ -338,7 +344,7 @@ export default function CheckoutPage() {
     };
 
     fetchPreviousAddresses();
-  }, [user]);
+  }, [user, userLoading]);
 
   useEffect(() => {
     if (!checkoutItems.length) return;
@@ -347,6 +353,8 @@ export default function CheckoutPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setQuote({
       items: [], subtotal: 0, baseShipping: 0, shipping: 0, autoDiscount: 0,
+      couponEligibleSubtotal: 0, couponExcludedSubtotal: 0,
+      hasCouponExcludedItems: false,
       couponDiscount: 0, discount: 0, total: 0, freeShippingFromCoupon: false,
       appliedCouponCode: null, couponHeadline: null, appliedCoupons: [],
       couponErrors: [], insideDhaka: null, rewardPointsEarned: 0,
@@ -372,7 +380,11 @@ export default function CheckoutPage() {
           appliedCouponsRef.current = data.appliedCoupons.map((c) => c.code);
         }
         // Fetch progress indicators
-        fetchProgress(data.subtotal || 0);
+        fetchProgress(
+          data.couponEligibleSubtotal ?? data.subtotal ?? 0,
+          data.subtotal ?? 0,
+          data.hasCouponExcludedItems ?? false,
+        );
       })
       .catch((err) => console.error("Quote fetch failed:", err))
       .finally(() => {
@@ -530,6 +542,28 @@ export default function CheckoutPage() {
       return;
     }
 
+    let authenticatedUser = user;
+    if (userLoading) {
+      setCouponMsg(null);
+      setCouponAuthChecking(true);
+      try {
+        authenticatedUser = await refreshUser();
+      } catch {
+        authenticatedUser = null;
+      } finally {
+        setCouponAuthChecking(false);
+      }
+    }
+
+    if (!authenticatedUser) {
+      setCouponMsg({
+        type: "error",
+        text: "Please sign in to apply a coupon. You can still checkout without one.",
+      });
+      setShowAuthModal(true);
+      return;
+    }
+
     // Check if already applied
     if (appliedCoupons.includes(code)) {
       setCouponMsg({ type: "error", text: "This coupon is already applied." });
@@ -594,7 +628,11 @@ export default function CheckoutPage() {
       });
 
       // Refresh progress
-      fetchProgress(data.subtotal || 0);
+      fetchProgress(
+        data.couponEligibleSubtotal ?? data.subtotal ?? 0,
+        data.subtotal ?? 0,
+        data.hasCouponExcludedItems ?? false,
+      );
     } catch {
       setCouponMsg({
         type: "error",
@@ -634,7 +672,11 @@ export default function CheckoutPage() {
       const data = await resp.json();
       if (!data.error) {
         setQuote(data);
-        fetchProgress(data.subtotal || 0);
+        fetchProgress(
+          data.couponEligibleSubtotal ?? data.subtotal ?? 0,
+          data.subtotal ?? 0,
+          data.hasCouponExcludedItems ?? false,
+        );
       }
     } catch (err) {
       console.error("Failed to refresh quote:", err);
@@ -672,7 +714,11 @@ export default function CheckoutPage() {
       const data = await resp.json();
       if (!data.error) {
         setQuote(data);
-        fetchProgress(data.subtotal || 0);
+        fetchProgress(
+          data.couponEligibleSubtotal ?? data.subtotal ?? 0,
+          data.subtotal ?? 0,
+          data.hasCouponExcludedItems ?? false,
+        );
       }
     } catch (err) {
       console.error("Failed to refresh quote:", err);
@@ -853,7 +899,7 @@ export default function CheckoutPage() {
         </h1>
 
         {/* Guest login nudge */}
-        {!user && (
+        {!user && !userLoading && (
           <div className="mb-5 pb-4 sm:mb-8 sm:pb-6 border-b border-gray-100 text-sm text-gray-500">
             Sign in for faster checkout, reward points & saved addresses —{" "}
             <button
@@ -1239,6 +1285,11 @@ export default function CheckoutPage() {
                     ৳{(quote.subtotal ?? 0).toFixed(0)}
                   </span>
                 </div>
+                {quote.hasCouponExcludedItems && (
+                  <p className="text-xs text-gray-400">
+                    Coupons apply to ৳{(quote.couponEligibleSubtotal ?? 0).toFixed(0)} in eligible products. Free-shipping coupons require all products to be eligible.
+                  </p>
+                )}
                 <div className="flex justify-between text-sm text-gray-500">
                   <span>{t("orders.shipping")}</span>
                   <span
@@ -1368,13 +1419,28 @@ export default function CheckoutPage() {
                     type="button"
                     onClick={handleApplyCoupon}
                     disabled={
-                      appliedCoupons.length >= 2 || !formData.coupon.trim()
+                      couponAuthChecking ||
+                      appliedCoupons.length >= 2 ||
+                      !formData.coupon.trim()
                     }
                     className="px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:border-gray-400 transition disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
                   >
-                    {t("checkout.apply")}
+                    {couponAuthChecking ? "Checking…" : t("checkout.apply")}
                   </button>
                 </div>
+
+                {!user && !userLoading && (
+                  <p className="mt-1.5 text-xs text-gray-500">
+                    Sign in to use coupons. You can still place an order without one.{" "}
+                    <button
+                      type="button"
+                      onClick={() => setShowAuthModal(true)}
+                      className="font-medium text-[#1D1D1F] hover:underline"
+                    >
+                      Sign in
+                    </button>
+                  </p>
+                )}
 
                 {couponMsg && (
                   <p
@@ -1399,7 +1465,11 @@ export default function CheckoutPage() {
                   </button>
                 ) : (
                   <Link
-                    href="/user/coupons"
+                    href={
+                      quote.items?.length
+                        ? `/user/coupons?subtotal=${encodeURIComponent(String(quote.couponEligibleSubtotal ?? quote.subtotal ?? 0))}&cartSubtotal=${encodeURIComponent(String(quote.subtotal ?? 0))}&hasCouponExcludedItems=${quote.hasCouponExcludedItems ? "true" : "false"}`
+                        : "/user/coupons"
+                    }
                     className="mt-1.5 text-xs text-[#1D1D1F] hover:underline inline-block"
                   >
                     {t("checkout.browse_coupons")}
@@ -1523,18 +1593,18 @@ export default function CheckoutPage() {
                         <div className="flex justify-between text-xs mb-1">
                           <span className="text-gray-400">Progress</span>
                           <span className="font-medium text-gray-600">
-                            ৳{quote.subtotal} / ৳{item.minOrderAmount}
+                            ৳{quote.couponEligibleSubtotal ?? quote.subtotal} / ৳{item.minOrderAmount}
                           </span>
                         </div>
                         <div className="w-full bg-gray-100 rounded-full h-1.5">
                           <div
                             className="bg-[#1D1D1F] h-1.5 rounded-full transition-all duration-300"
                             style={{
-                              width: `${Math.min(100, (quote.subtotal / item.minOrderAmount) * 100)}%`,
+                              width: `${Math.min(100, ((quote.couponEligibleSubtotal ?? quote.subtotal) / item.minOrderAmount) * 100)}%`,
                             }}
                           />
                         </div>
-                        {quote.subtotal >= item.minOrderAmount && (
+                        {(quote.couponEligibleSubtotal ?? quote.subtotal) >= item.minOrderAmount && (
                           <div className="mt-2 text-green-600 text-xs flex items-center gap-1">
                             <FaCheckCircle className="w-3 h-3" />
                             <span>Eligible! Use the coupon code above.</span>

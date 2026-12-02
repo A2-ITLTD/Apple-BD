@@ -168,9 +168,15 @@ export default function ProductCard({
         : "object-cover";
 
   const id = product._id || product.id;
-  const isOutOfStock =
-    product.availability !== "pre_order" &&
-    (product.availability === "out_of_stock" || product.inventory === 0);
+  const cardVariants = Array.isArray(product.variants) ? product.variants : [];
+  const cardTracksStock = product.trackInventory !== false && !product.allowOverselling;
+  const isOutOfStock = product.availability !== "pre_order" && (
+    cardVariants.length
+      ? cardTracksStock
+        ? cardVariants.every((variant) => Math.max(0, Number(variant.inventory) || 0) <= 0)
+        : product.availability === "out_of_stock"
+      : product.availability === "out_of_stock" || (cardTracksStock && Number(product.inventory) <= 0)
+  );
   const href = `/product/${id}/`;
 
   // When the product has color variants but the shopper adds to cart without

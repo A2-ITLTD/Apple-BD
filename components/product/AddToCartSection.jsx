@@ -44,10 +44,6 @@ export default function AddToCartSection({
   const [variantError, setVariantError] = useState(false);
 
   const isPreorder = product.availability === "pre_order";
-  const isOutOfStock =
-    !isPreorder &&
-    (product.availability === "out_of_stock" ||
-      (product.inventory != null && product.inventory === 0));
 
   const handleNotify = async (e) => {
     e.preventDefault();
@@ -123,6 +119,25 @@ export default function AddToCartSection({
         : resolveVariant(product, effectiveColor, selectedSize))
     : null;
 
+  const variantRows = Array.isArray(product.variants) ? product.variants : [];
+  const stockVariant = missingVariants.length === 0
+    ? selectedVariant || (variantRows.length === 1 ? variantRows[0] : null)
+    : null;
+  const variantStock = stockVariant
+    ? Math.max(0, Number(stockVariant.inventory) || 0)
+    : variantRows.reduce((sum, variant) => sum + Math.max(0, Number(variant.inventory) || 0), 0);
+  const availableStock = hasVariants ? variantStock : Math.max(0, Number(product.inventory) || 0);
+  const tracksStock = product.trackInventory !== false && !product.allowOverselling;
+  const isOutOfStock = !isPreorder && (
+    hasVariants
+      ? tracksStock
+        ? (variantRows.length > 0 && variantRows.every((variant) => Math.max(0, Number(variant.inventory) || 0) <= 0)) || (!!stockVariant && availableStock <= 0)
+        : product.availability === "out_of_stock"
+      : product.availability === "out_of_stock" || (tracksStock && availableStock <= 0)
+  );
+  const maxQuantity = tracksStock && (stockVariant || !hasVariants) ? availableStock : undefined;
+  const safeQuantity = maxQuantity ? Math.min(qty, maxQuantity) : qty;
+
   const flyProductImage = () => {
     const imgEl = document
       .getElementById("pdp-main-image")
@@ -133,7 +148,7 @@ export default function AddToCartSection({
   const handleAdd = () => {
     if (!requireVariant()) return;
     flyProductImage();
-    addToCart(product, qty, {
+    addToCart(product, safeQuantity, {
       selectedColor: effectiveColor,
       selectedSize: selectedSize || null,
       selectedAttributes: hasSelectedAttrs ? selectedAttributes : null,
@@ -143,7 +158,7 @@ export default function AddToCartSection({
 
   const handleBuyNow = () => {
     if (!requireVariant()) return;
-    startBuyNowCheckout(product, qty, {
+    startBuyNowCheckout(product, safeQuantity, {
       selectedColor: effectiveColor,
       selectedSize: selectedSize || null,
       selectedAttributes: hasSelectedAttrs ? selectedAttributes : null,
@@ -166,7 +181,7 @@ export default function AddToCartSection({
           </div>
           <div className="flex items-center gap-4 flex-wrap">
             <WishlistButton product={product} />
-            <QuantitySelector quantity={qty} onChange={setQty} />
+            <QuantitySelector quantity={safeQuantity} onChange={setQty} max={maxQuantity} />
             <button
               onClick={handleAdd}
               className="bg-[#1D1D1F] text-white px-6 py-3 rounded-xl font-medium hover:bg-black transition shadow-sm"
@@ -276,7 +291,7 @@ export default function AddToCartSection({
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-3">
             <WishlistButton product={product} />
-            <QuantitySelector quantity={qty} onChange={setQty} />
+            <QuantitySelector quantity={safeQuantity} onChange={setQty} max={maxQuantity} />
             <button
               onClick={handleAdd}
               className="flex-1 rounded-xl border border-gray-300 bg-white px-6 py-2 font-medium text-[#1D1D1F] transition hover:border-gray-400 hover:bg-gray-50 md:py-3 whitespace-nowrap"

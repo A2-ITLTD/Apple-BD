@@ -78,6 +78,21 @@ const STATUS_STYLE = {
   "return-rejected": "bg-red-100 text-red-600",
 };
 
+const STATUS_TEXT_STYLE = {
+  pending: "text-yellow-700",
+  accepted: "text-emerald-700",
+  picked: "text-orange-700",
+  approved: "text-emerald-700",
+  rejected: "text-red-700",
+  confirmed: "text-blue-700",
+  processing: "text-[#1D1D1F]",
+  shipped: "text-purple-700",
+  delivered: "text-green-700",
+  returned: "text-teal-700",
+  cancelled: "text-gray-600",
+  failed: "text-red-600",
+};
+
 const PAYMENT_STATUS_STYLE = {
   unpaid: "bg-yellow-50 text-yellow-600",
   cod: "bg-orange-50 text-orange-600",
@@ -111,7 +126,7 @@ function fmtDate(date) {
 }
 
 // The badge always shows the internal order status so it agrees with the
-// filters and counts. The courier's raw phrase is shown as a secondary line.
+// filters and counts. Courier tracking is displayed in its own table column.
 function statusBadgeText(order) {
   return order?.status || "—";
 }
@@ -121,16 +136,49 @@ function courierStatusText(order) {
   return courier && String(courier).trim() ? String(courier).trim() : null;
 }
 
-function CourierStatusLine({ order }) {
-  const text = courierStatusText(order);
-  if (!text) return null;
+function CourierStatusCell({ order }) {
+  const rawStatus = courierStatusText(order);
+  if (!rawStatus) return <span className="text-gray-300">—</span>;
+  const trackingUrl =
+    order?.shipment?.courier === "pathao" && order?.shipment?.trackingId
+      ? `https://merchant.pathao.com/tracking?${new URLSearchParams({
+          consignment_id: String(order.shipment.trackingId).trim(),
+          ...(order.billingDetails?.phone
+            ? { phone: String(order.billingDetails.phone).trim() }
+            : {}),
+        }).toString()}`
+      : order?.shipment?.trackingUrl;
+  const color = STATUS_TEXT_STYLE[order?.status] || "text-gray-700";
+  const content = (
+    <>
+      <span className="max-w-[12rem] truncate">{rawStatus}</span>
+      {trackingUrl && (
+        <span aria-hidden="true" className="ml-1 inline-block shrink-0 text-[10px] leading-none">
+          ↗
+        </span>
+      )}
+    </>
+  );
+
+  if (!trackingUrl) {
+    return (
+      <span className={`block max-w-[12rem] truncate text-xs ${color}`} title={rawStatus}>
+        {rawStatus}
+      </span>
+    );
+  }
+
   return (
-    <span
-      className="block text-[10px] font-normal normal-case opacity-70 truncate max-w-[11rem]"
-      title={text}
+    <a
+      href={trackingUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={(event) => event.stopPropagation()}
+      className={`inline-flex max-w-[13rem] items-center text-xs hover:underline ${color}`}
+      title={rawStatus}
     >
-      {text}
-    </span>
+      {content}
+    </a>
   );
 }
 
@@ -574,6 +622,7 @@ function OrdersTable({
             <th className="px-2.5 py-3 xl:px-3 font-medium">Total</th>
             <th className="px-2.5 py-3 xl:px-3 font-medium">Payment</th>
             <th className="px-2.5 py-3 xl:px-3 font-medium">Status</th>
+            <th className="px-2.5 py-3 xl:px-3 font-medium">Courier Status</th>
             <th className="w-24 sm:w-28 px-2.5 py-3 xl:px-3 font-medium">Edited by</th>
             <th className="w-20 sm:w-24 px-2.5 py-3 xl:px-3 font-medium">Date</th>
             <th className="px-2.5 py-3 xl:px-3 font-medium">Actions</th>
@@ -663,14 +712,12 @@ function OrdersTable({
                     className={`inline-block text-xs font-medium px-2 py-1 rounded-full capitalize whitespace-nowrap ${STATUS_STYLE[order.status] || ""}`}
                   >
                     {statusBadgeText(order)}
-                    <CourierStatusLine order={order} />
                   </span>
                 ) : order.status === "cancelled" ? (
                   <span
                     className="inline-block text-xs font-medium px-2 py-1 rounded-full capitalize whitespace-nowrap bg-red-100 text-red-700"
                   >
                     {statusBadgeText(order)}
-                    <CourierStatusLine order={order} />
                   </span>
                 ) : (
                   <button
@@ -695,9 +742,11 @@ function OrdersTable({
                         <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z" />
                       </svg>
                     </span>
-                    <CourierStatusLine order={order} />
                   </button>
                 )}
+              </td>
+              <td className="px-2.5 py-3 xl:px-3 max-w-[14rem]">
+                <CourierStatusCell order={order} />
               </td>
               <td className="w-24 sm:w-28 px-2.5 py-3 xl:px-3 text-[11px] leading-snug text-gray-500 align-top break-words">
                 {(() => {

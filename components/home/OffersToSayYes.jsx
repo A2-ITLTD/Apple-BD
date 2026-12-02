@@ -268,9 +268,12 @@ export default function OffersToSayYes() {
   const prevMobile = () =>
     setMobileIndex((prev) => (prev - 1 + offers.length) % offers.length);
 
-  const visibleOffers = Array.from(
-    { length: slidesToShow },
-    (_, i) => offers[(currentSlide * slidesToShow + i) % offers.length],
+  // Do not wrap the list to fill the final desktop slide: when there are only
+  // one or two offers, modulo wrapping renders the same Mongo document more
+  // than once in the same React list (and repeats its key).
+  const visibleOffers = offers.slice(
+    currentSlide * slidesToShow,
+    (currentSlide + 1) * slidesToShow,
   );
 
   if (offers.length === 0) return null;
@@ -301,8 +304,8 @@ export default function OffersToSayYes() {
             className="flex transition-transform duration-500 ease-in-out"
             style={{ transform: `translateX(-${mobileIndex * 100}%)` }}
           >
-            {offers.map((offer) => (
-              <div key={offer._id} className="w-full shrink-0 px-1 py-2">
+            {offers.map((offer, index) => (
+              <div key={`${offer._id || "offer"}-${index}`} className="w-full shrink-0 px-1 py-2">
                 <OfferCard offer={offer} />
               </div>
             ))}
@@ -330,7 +333,7 @@ export default function OffersToSayYes() {
       <div className="relative hidden md:block px-2">
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 py-2 transition-all duration-500">
           {visibleOffers.map((offer, i) => (
-            <OfferCard key={offer?._id || i} offer={offer} />
+            <OfferCard key={`${offer?._id || "offer"}-${i}`} offer={offer} />
           ))}
         </div>
 

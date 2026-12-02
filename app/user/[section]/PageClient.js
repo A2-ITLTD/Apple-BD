@@ -222,6 +222,7 @@ function OrdersSection({ API }) {
   const [productSearch, setProductSearch] = React.useState("");
   const [searchResults, setSearchResults] = React.useState([]);
   const [searchLoading, setSearchLoading] = React.useState(false);
+  const searchRequestRef = React.useRef(0);
 
   // `silent` refetches (window focus / tab revisit) update the list in the
   // background WITHOUT flipping `loading` — otherwise the whole list blanks to a
@@ -341,6 +342,8 @@ function OrdersSection({ API }) {
     setPendingNewItems([]);
     setProductSearch("");
     setSearchResults([]);
+    setSearchLoading(false);
+    searchRequestRef.current += 1;
     // Fetch variants for existing products
     const ids = [
       ...new Set((order.items || []).map((i) => i.productId).filter(Boolean)),
@@ -405,9 +408,11 @@ function OrdersSection({ API }) {
   };
 
   const searchProducts = async (q) => {
+    const requestId = ++searchRequestRef.current;
     const trimmed = q.trim();
     if (!trimmed) {
       setSearchResults([]);
+      setSearchLoading(false);
       return;
     }
     setSearchLoading(true);
@@ -416,6 +421,7 @@ function OrdersSection({ API }) {
         `${API}/api/products?q=${encodeURIComponent(trimmed)}&limit=8&status=published`,
       );
       const d = await r.json();
+      if (requestId !== searchRequestRef.current) return;
       setSearchResults(
         Array.isArray(d.items)
           ? d.items
@@ -424,9 +430,9 @@ function OrdersSection({ API }) {
             : [],
       );
     } catch {
-      setSearchResults([]);
+      if (requestId === searchRequestRef.current) setSearchResults([]);
     } finally {
-      setSearchLoading(false);
+      if (requestId === searchRequestRef.current) setSearchLoading(false);
     }
   };
 
@@ -1209,12 +1215,14 @@ function OrdersSection({ API }) {
                                 key={product._id}
                                 product={product}
                                 onAdd={(color, size, qty, price) => {
+                                  searchRequestRef.current += 1;
                                   setPendingNewItems((prev) => [
                                     ...prev,
                                     { product, color, size, qty, price },
                                   ]);
                                   setSearchResults([]);
                                   setProductSearch("");
+                                  setSearchLoading(false);
                                 }}
                               />
                             ))}

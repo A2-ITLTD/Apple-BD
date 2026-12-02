@@ -166,7 +166,7 @@ export default function AccountSidebar({
         } max-h-screen border border-gray-100 bg-white shadow-sm lg:max-h-[calc(100vh-7rem)]`}
       >
         {/* Profile hero */}
-        <div className="relative m-3 overflow-hidden rounded-2xl bg-linear-to-br from-[#1D1D1F] via-gray-800 to-black p-4 text-white shadow-lg shadow-gray-300">
+        <div className="relative m-3 flex min-h-28 items-center overflow-hidden rounded-2xl bg-linear-to-br from-[#1D1D1F] via-gray-800 to-black p-4 text-white shadow-lg shadow-gray-300">
           <div
             className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-white/10"
             aria-hidden="true"

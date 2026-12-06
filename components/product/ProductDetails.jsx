@@ -200,7 +200,15 @@ function badgeLabel(badge) {
 }
 
 export default function ProductDetails({ product, relatedProducts = [] }) {
+  const [rewardProgram, setRewardProgram] = useState(null);
   const router = useRouter();
+
+  useEffect(() => {
+    fetch(`${API}/api/products/reward-program`, { cache: "no-store" })
+      .then((response) => response.ok ? response.json() : null)
+      .then((result) => setRewardProgram(result?.rewardProgram || null))
+      .catch(() => setRewardProgram(null));
+  }, []);
   const images = (product?.images || []).map((i) => i.url);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [copied, setCopied] = useState(false);
@@ -569,6 +577,9 @@ export default function ProductDetails({ product, relatedProducts = [] }) {
               )
             : null,
       };
+  const displayedRewardPoints = rewardProgram?.purchaseMode === "spend"
+    ? Math.floor((Number(price) || 0) * (Number(rewardProgram.spendRewardPercent) || 0) / 100)
+    : Number(product.rewardPoints) || 0;
 
   const tabProduct = { ...product, description };
   const topBadges = [
@@ -1053,19 +1064,19 @@ export default function ProductDetails({ product, relatedProducts = [] }) {
 
             {/* Trust & offers strip — flat, monochrome, no cards-within-cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 bg-gray-50 border border-gray-100 rounded-2xl px-4 py-2.5">
-              <div className="flex items-start gap-2.5">
+              {(rewardProgram?.enabled !== false) && <div className="flex items-start gap-2.5">
                 <FaGift className="text-[#1D1D1F] w-4 h-4 mt-0.5 shrink-0" />
                 <div>
                   <p className="text-xs font-bold text-[#1F2937] font-georgia">
                     Earn Points
                   </p>
                   <p className="text-[11px] text-[#6B7280] mt-0.5">
-                    {product.rewardPoints > 0
-                      ? `${product.rewardPoints} points on this order`
+                    {displayedRewardPoints > 0
+                      ? `${displayedRewardPoints} points per item`
                       : "Credited after delivery"}
                   </p>
                 </div>
-              </div>
+              </div>}
               <div className="flex items-start gap-2.5">
                 <FaTruck className="text-[#1D1D1F] w-4 h-4 mt-0.5 shrink-0" />
                 <div>

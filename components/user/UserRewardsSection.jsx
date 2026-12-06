@@ -95,6 +95,28 @@ export default function UserRewardsSection() {
         </div>
       </div>
 
+      {data.activity?.length > 0 && (
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+          <div className="px-6 py-4 border-b border-gray-100">
+            <h3 className="font-semibold text-[#1F2937]">Points activity</h3>
+            <p className="text-xs text-[#6B7280] mt-0.5">Recent signup, order, redemption, refund, and expiry entries.</p>
+          </div>
+          <ul className="divide-y divide-gray-100">
+            {data.activity.map((entry) => (
+              <li key={entry._id} className="flex items-center justify-between gap-4 px-6 py-3 text-sm">
+                <span className="min-w-0">
+                  <span className="block font-medium capitalize text-gray-800">{entry.kind.replaceAll("_", " ")}</span>
+                  <span className="block text-xs text-gray-500">{entry.note || fmt(entry.createdAt)}{entry.expiresAt ? ` · Expires ${fmt(entry.expiresAt)}` : ""}</span>
+                </span>
+                <span className={`shrink-0 font-semibold ${entry.points > 0 ? "text-green-700" : "text-gray-600"}`}>
+                  {entry.points > 0 ? "+" : ""}{entry.points} pts
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
         <div className="px-6 py-4 border-b border-gray-100">
           <h3 className="font-semibold text-[#1F2937]">
@@ -166,6 +188,12 @@ export default function UserRewardsSection() {
                         </li>
                       ))}
                     </ul>
+                    {order.rewardPointsBonus > 0 && (
+                      <p className="text-sm text-green-700 mt-3">Quantity bonus: +{order.rewardPointsBonus} pts</p>
+                    )}
+                    {order.rewardPointsSpendBonus > 0 && (
+                      <p className="text-sm text-green-700 mt-1">Minimum spend bonus: +{order.rewardPointsSpendBonus} pts</p>
+                    )}
                     <p className="text-sm font-semibold text-[#1F2937] mt-3 pt-2 border-t border-gray-100">
                       {t("rewards.order_total")} {order.orderPoints} pts
                     </p>

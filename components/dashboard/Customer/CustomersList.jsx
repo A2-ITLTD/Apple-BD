@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useUser } from "@/components/context/UserContext";
 import RowActionsMenu from "@/components/dashboard/ui/RowActionsMenu";
 import { FaEdit, FaTrash } from "react-icons/fa";
+import { hasPermission } from "@/lib/permissions";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "https://api.applebd.com";
 
@@ -77,6 +78,11 @@ export default function CustomersList() {
   const { user, refreshUser } = useUser();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [customerType, setCustomerType] = useState("registered");
+  const pageSize = 50;
   const [query, setQuery] = useState("");
   const [sortKey, setSortKey] = useState("createdAt");
   const [sortDir, setSortDir] = useState("desc");
@@ -85,30 +91,47 @@ export default function CustomersList() {
     if (!user) refreshUser();
   }, [user, refreshUser]);
 
-  const fetchUsers = async () => {
+  const fetchUsers = async (signal) => {
     setLoading(true);
+    setError("");
     try {
       const params = new URLSearchParams({
         q: query || "",
-        includeStats: "1",
+        page: String(page),
+        limit: String(pageSize),
+        ...(customerType === "guest" ? { type: "guest" } : {}),
       });
       const resp = await fetch(`${API}/api/admin/users?${params}`, {
         credentials: "include",
+        signal,
       });
       const body = await resp.json();
-      if (resp.ok) setItems(body.items || []);
-      else throw new Error(body.error || "Failed to load");
+      if (!resp.ok) throw new Error(body.error || "Failed to load customers");
+      setItems(body.items || []);
+      setTotal(Number(body.total) || 0);
     } catch (err) {
+      if (err.name === "AbortError") return;
       console.error(err);
       setItems([]);
+      setTotal(0);
+      setError(err.message || "Could not load customers. Please try again.");
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchUsers();
+    const controller = new AbortController();
+    const timer = setTimeout(() => fetchUsers(controller.signal), 300);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, page, customerType]);
+
+  useEffect(() => {
+    setPage(1);
   }, [query]);
 
   const handleSort = (key) => {
@@ -155,8 +178,7 @@ export default function CustomersList() {
           <div>
             <h2 className="text-xl font-bold tracking-tight text-[#1F2937] work-sans">Customers</h2>
             <p className="text-sm text-gray-500 mt-0.5">
-              Search by name, email, or mobile. List shows AppleBD stats — open
-              profile for lifetime courier fraud check (Pathao/Steadfast/RedX).
+              Search by name, email, or mobile. Guest purchasers are grouped from guest orders and are read-only; registered profiles include lifetime courier checks.
             </p>
           </div>
           <input
@@ -166,6 +188,30 @@ export default function CustomersList() {
             className="border border-gray-200 px-3 py-2 rounded-xl text-sm w-full sm:w-72 outline-none transition focus:ring-2 focus:ring-[#1D1D1F] focus:border-[#1D1D1F]"
           />
         </div>
+        <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Customer type">
+          {[
+            ["registered", "Registered accounts"],
+            ["guest", "Guest purchasers"],
+          ].map(([type, label]) => (
+            <button
+              key={type}
+              type="button"
+              role="tab"
+              aria-selected={customerType === type}
+              onClick={() => { setCustomerType(type); setPage(1); }}
+              className={`rounded-xl px-4 py-2 text-sm font-medium ${customerType === type ? "bg-[#1D1D1F] text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {error && (
+          <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            {error}
+            <button type="button" onClick={() => fetchUsers()} className="ml-3 font-semibold underline">Retry</button>
+          </div>
+        )}
 
         {loading ? (
           <div className="flex items-center justify-center gap-2 py-12 text-gray-400">
@@ -218,6 +264,7 @@ export default function CustomersList() {
                       <td className="px-3 py-3">
                         <p className="font-medium text-gray-800">
                           {u.name || "—"}
+                          {u.isGuestRecord && <span className="ml-2 rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold uppercase text-sky-700">Guest checkout</span>}
                         </p>
                         <p className="text-xs text-gray-400">{u.email}</p>
                       </td>
@@ -249,20 +296,20 @@ export default function CustomersList() {
                       </td>
                       <td className="px-3 py-3">
                         <div className="flex items-center gap-1.5">
-                          <Link
+                          {!u.isGuestRecord && <Link
                             href={`/dashboard/customers/${u._id}/profile`}
                             className="px-2.5 py-1.5 rounded-xl text-xs font-medium border border-gray-200 text-[#1D1D1F] hover:bg-gray-50 transition-colors"
-                          >
-                            Profile
-                          </Link>
-                          <RowActionsMenu
+                          >Profile</Link>}
+                          {!u.isGuestRecord && (hasPermission(user, "customers.manage") || hasPermission(user, "customers.delete")) && <RowActionsMenu
                             items={[
-                              {
-                                label: "Edit",
-                                icon: <FaEdit className="h-3.5 w-3.5" />,
-                                href: `/dashboard/customers/${u._id}`,
-                              },
-                              ...(user?.role === "admin"
+                              ...(!u.isGuestRecord && hasPermission(user, "customers.manage")
+                                ? [{
+                                    label: "Edit",
+                                    icon: <FaEdit className="h-3.5 w-3.5" />,
+                                    href: `/dashboard/customers/${u._id}`,
+                                  }]
+                                : []),
+                              ...(!u.isGuestRecord && hasPermission(user, "customers.delete")
                                 ? [
                                     { divider: true },
                                     {
@@ -274,16 +321,16 @@ export default function CustomersList() {
                                   ]
                                 : []),
                             ]}
-                          />
+                          />}
                         </div>
                       </td>
                     </tr>
                   );
                 })}
-                {sortedItems.length === 0 && (
+                {!error && sortedItems.length === 0 && (
                   <tr>
                     <td colSpan={10} className="text-center py-10 text-gray-400">
-                      No customers found
+                      {query ? `No ${customerType === "guest" ? "guest purchasers" : "customers"} match your search.` : customerType === "guest" ? "No guest purchasers found." : "No registered customers found."}
                     </td>
                   </tr>
                 )}
@@ -291,6 +338,14 @@ export default function CustomersList() {
             </table>
           </div>
         )}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-4 text-sm text-gray-500">
+          <span>{total ? `Showing ${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, total)} of ${total} ${customerType === "guest" ? "guest purchasers" : "customers"}` : `0 ${customerType === "guest" ? "guest purchasers" : "customers"}`}</span>
+          <div className="flex items-center gap-2">
+            <button type="button" disabled={page <= 1 || loading} onClick={() => setPage((p) => Math.max(1, p - 1))} className="rounded-lg border px-3 py-1.5 disabled:opacity-40">Previous</button>
+            <span>Page {page} of {Math.max(1, Math.ceil(total / pageSize))}</span>
+            <button type="button" disabled={page >= Math.ceil(total / pageSize) || loading} onClick={() => setPage((p) => p + 1)} className="rounded-lg border px-3 py-1.5 disabled:opacity-40">Next</button>
+          </div>
+        </div>
       </div>
     </div>
   );

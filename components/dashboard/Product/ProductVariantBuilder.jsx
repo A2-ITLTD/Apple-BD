@@ -244,48 +244,47 @@ export default function ProductVariantBuilder({
       ]),
     );
 
-    // Independent (non-combined) variants: each selected option becomes its own
-    // row carrying a SINGLE attribute (e.g. {Color: Black} or {Size: Large}),
-    // instead of the cartesian product of every axis. So Color[Black, White] +
-    // Size[L, XL] yields 4 separate rows — Black, White, L, XL — not the 4
-    // combined Black/L, Black/XL, White/L, White/XL rows. The storefront reads
-    // colors and sizes back out independently, so they render as separate
-    // pickers on the product details page.
-    const variants = [];
-    selectedGroups.forEach((group) => {
-      const isColor = group.name.toLowerCase() === "color";
-      const isSize = group.name.toLowerCase() === "size";
-      group.options.forEach((option) => {
-        const attributes = { [group.name]: option.value };
-        const previous = existingByKey.get(comboKey(attributes)) || {};
-        const rowIndex = variants.length;
-        const initialVariantStock = distributeInitialStock
-          ? Math.floor(initialStock / selectedOptionCount) +
-            (rowIndex < initialStock % selectedOptionCount ? 1 : 0)
-          : 0;
-        const colorValue = isColor ? option.value : undefined;
-        const sizeValue = isSize ? option.value : undefined;
-
-        variants.push({
-          ...previous,
-          name: previous.name || titleFromAttributes(attributes),
-          color: colorValue
-            ? {
-                name: colorValue,
-                hex: previous.color?.hex || colorHex(colorValue),
-              }
-            : previous.color || { name: "", hex: "#000000" },
-          size: sizeValue || previous.size || "",
-          buyingPrice: previous.buyingPrice ?? product.buyingPrice,
-          price: previous.price ?? product.price ?? undefined,
-          compareAtPrice: previous.compareAtPrice ?? product.compareAtPrice,
-          inventory: previous.inventory ?? initialVariantStock,
-          attributes,
-        });
-      });
-    });
-
-    setProduct((prev) => withVariantStockTotal(prev, variants));
+    // Generate one row for every selectable combination. A row's complete
+    // attribute map is also the key used by storefront checkout pricing.
+    const combinations = selectedGroups.reduce(
+      (rows, group) =>
+        rows.flatMap((attributes) =>
+          group.options.map((option) => ({
+            ...attributes,
+            [group.name]: option.value,
+          })),
+        ),
+      [{}],
+    );
+    const variants = combinations.map((attributes, rowIndex) => {
+      const previous = existingByKey.get(comboKey(attributes)) || {};
+      const initialVariantStock = distributeInitialStock
+        ? Math.floor(initialStock / combinations.length) +
+          (rowIndex < initialStock % combinations.length ? 1 : 0)
+        : 0;
+      const colorValue = Object.entries(attributes).find(
+        ([key]) => key.toLowerCase() === "color",
+      )?.[1];
+      const sizeValue = Object.entries(attributes).find(
+        ([key]) => key.toLowerCase() === "size",
+      )?.[1];
+      return {
+        ...previous,
+        name: previous.name || titleFromAttributes(attributes),
+        color: colorValue
+          ? {
+              name: colorValue,
+              hex: previous.color?.hex || colorHex(colorValue),
+            }
+          : previous.color || { name: "", hex: "#000000" },
+        size: sizeValue || previous.size || "",
+        buyingPrice: previous.buyingPrice ?? product.buyingPrice,
+        price: previous.price ?? product.price ?? undefined,
+        compareAtPrice: previous.compareAtPrice ?? product.compareAtPrice,
+        inventory: previous.inventory ?? initialVariantStock,
+        attributes,
+      };
+    });    setProduct((prev) => withVariantStockTotal(prev, variants));
   };
 
   const updateVariant = (index, patch) => {

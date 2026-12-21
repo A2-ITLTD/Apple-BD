@@ -13,6 +13,7 @@ import ScrollToTop from "@/components/ui/ScrollToTop";
 // import FloatingWhatsApp from "@/components/ui/FloatingWhatsApp";
 import PopupBanner from "@/components/ui/PopupBanner";
 import { getStoreName, getFaviconUrl } from "@/lib/storeMeta";
+import { getCategoryTree } from "@/lib/homepageSnapshot";
 import { CompareProvider } from "@/components/context/CompareContext";
 import CompareBar from "@/components/product/CompareBar";
 import GlobalScrollFix from "@/components/ui/GlobalScrollFix";
@@ -20,6 +21,8 @@ import RemoveChildDebugger from "@/components/dev/RemoveChildDebugger";
 
 const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL || "https://applebd.com";
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL || "https://api.applebd.com";
 
 const workSans = Work_Sans({
   variable: "--font-work-sans",
@@ -106,6 +109,7 @@ import Script from "next/script";
 
 export default async function RootLayout({ children }) {
   const storeName = await getStoreName();
+  const categoryTree = await getCategoryTree();
 
   const organizationSchema = {
     "@context": "https://schema.org",
@@ -139,6 +143,9 @@ export default async function RootLayout({ children }) {
   return (
     <html lang="en">
       <head>
+        <link rel="preconnect" href={API_URL} crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href={API_URL} />
+        <link rel="dns-prefetch" href="https://res.cloudinary.com" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -161,7 +168,7 @@ export default async function RootLayout({ children }) {
         <LanguageProvider>
           <UserProvider>
             <CartProvider>
-              <CategoryProvider>
+              <CategoryProvider initialTree={categoryTree}>
                 <CompareProvider>
                   <GlobalScrollFix />
                   <ScrollToTop />

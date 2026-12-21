@@ -313,18 +313,24 @@ export default function OffersToSayYes() {
         </div>
 
         {/* Dots */}
-        <div className="flex justify-center gap-2 mt-4">
+        <div className="flex justify-center mt-2">
           {offers.map((_, index) => (
             <button
               key={index}
+              type="button"
               onClick={() => setMobileIndex(index)}
-              className={`h-2 rounded-full transition-all ${
-                index === mobileIndex
-                  ? "bg-[#1D1D1F] w-8"
-                  : "bg-gray-300 w-2 hover:bg-gray-400"
-              }`}
+              className="group flex h-8 w-8 items-center justify-center"
               aria-label={`Go to offer ${index + 1}`}
-            />
+              aria-current={index === mobileIndex ? "true" : undefined}
+            >
+              <span
+                className={`block h-2 rounded-full transition-colors ${
+                  index === mobileIndex
+                    ? "bg-[#1D1D1F] w-6"
+                    : "bg-gray-300 w-2 group-hover:bg-gray-400"
+                }`}
+              />
+            </button>
           ))}
         </div>
       </div>
@@ -337,18 +343,24 @@ export default function OffersToSayYes() {
           ))}
         </div>
 
-        <div className="flex justify-center gap-2 mt-2">
+        <div className="flex justify-center mt-1">
           {Array.from({ length: totalSlides }).map((_, index) => (
             <button
               key={index}
+              type="button"
               onClick={() => setCurrentSlide(index)}
-              className={`h-2 rounded-full transition-all ${
-                index === currentSlide
-                  ? "bg-[#1D1D1F] w-8"
-                  : "bg-gray-300 w-2 hover:bg-gray-400"
-              }`}
+              className="group flex h-8 w-8 items-center justify-center"
               aria-label={`Go to slide ${index + 1}`}
-            />
+              aria-current={index === currentSlide ? "true" : undefined}
+            >
+              <span
+                className={`block h-2 rounded-full transition-colors ${
+                  index === currentSlide
+                    ? "bg-[#1D1D1F] w-6"
+                    : "bg-gray-300 w-2 group-hover:bg-gray-400"
+                }`}
+              />
+            </button>
           ))}
         </div>
       </div>

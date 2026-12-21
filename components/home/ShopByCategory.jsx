@@ -40,8 +40,19 @@ export default function ShopByCategory() {
       />
 
       {loading ? (
-        <div className="text-[#6B7280] py-10 w-full text-center">
-          {t("home.loading_categories")}
+        <div
+          aria-hidden="true"
+          className="grid grid-cols-4 gap-x-2 gap-y-4 sm:grid-cols-6 sm:gap-x-4 sm:gap-y-5 xl:grid-cols-8"
+        >
+          {Array.from({ length: INITIAL_COUNT }).map((_, i) => (
+            <div
+              key={i}
+              className="flex min-w-0 flex-col items-center gap-2 px-0 py-1 sm:px-1.5 sm:py-2"
+            >
+              <div className="h-16 w-16 rounded-full bg-gray-200/70 animate-pulse sm:h-[72px] sm:w-[72px] md:h-20 md:w-20" />
+              <span className="min-h-[2.5em] w-14 rounded bg-gray-200/70 animate-pulse" />
+            </div>
+          ))}
         </div>
       ) : visible.length === 0 ? (
         <div className="text-[#6B7280] py-10 w-full text-center">

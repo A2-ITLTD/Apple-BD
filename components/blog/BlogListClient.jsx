@@ -187,7 +187,7 @@ export default function BlogListClient() {
         {/* Background Image */}
         <div className="absolute inset-0">
           <Image
-            src="/banner/blogbanner.jpg"
+            src="/banner/blog-banner.webp"
             alt="Electronics Blog Hero Background"
             fill
             className="object-cover"

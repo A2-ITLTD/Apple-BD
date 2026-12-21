@@ -33,13 +33,14 @@ function heroImage(product) {
   return encodeURI(imgs[1] || imgs[0] || "/assets/placeholder.svg");
 }
 
-export default function FeaturedShowcase() {
+export default function FeaturedShowcase({ initialShowcase }) {
   const { addToCart } = useCart();
   const router = useRouter();
   // Whole config (title/subtitle + resolved tabs) comes from the admin-driven
   // /api/featured-showcase endpoint; the dashboard editor controls all of it.
-  const [showcase, setShowcase] = useState(null);
-  const [loaded, setLoaded] = useState(false);
+  const hasInitial = initialShowcase !== undefined;
+  const [showcase, setShowcase] = useState(initialShowcase ?? null);
+  const [loaded, setLoaded] = useState(hasInitial);
   const [activeTabIndex, setActiveTabIndex] = useState(0);
   const [activeIndex, setActiveIndex] = useState(0);
   // Pause the auto-rotation while the visitor is interacting (hover/focus).
@@ -47,15 +48,21 @@ export default function FeaturedShowcase() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch(`${API}/api/featured-showcase`, { cache: "no-store" })
+    fetch(`${API}/api/featured-showcase`)
       .then((r) => r.json())
       .then((d) => {
-        if (!cancelled) setShowcase(d.showcase || null);
+        if (cancelled) return;
+        const next = d.showcase || null;
+        setShowcase((prev) =>
+          JSON.stringify(prev) === JSON.stringify(next) ? prev : next,
+        );
       })
       .catch(() => {
-        if (!cancelled) setShowcase(null);
+        if (!cancelled) setShowcase((prev) => prev ?? null);
       })
-      .finally(() => !cancelled && setLoaded(true));
+      .finally(() => {
+        if (!cancelled) setLoaded(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -100,9 +107,33 @@ export default function FeaturedShowcase() {
   const tabLabel = activeTab?.label;
   const loading = !loaded;
 
-  // Render nothing until loaded (avoids an empty flash), then hide entirely
-  // when the admin disabled it or no tab resolved any products.
-  if (!loaded) return null;
+  // Reserve the section's footprint until loaded (avoids the content below
+  // jumping when the showcase pops in), then hide entirely when disabled.
+  if (!loaded) {
+    return (
+      <section
+        aria-hidden="true"
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 sm:mt-10 mb-6 sm:mb-12"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2.5 sm:gap-4 mb-3 sm:mb-5">
+          <div className="h-8 w-52 rounded-lg bg-gray-200/70 animate-pulse" />
+          <div className="h-8 w-44 rounded-full bg-gray-200/70 animate-pulse" />
+        </div>
+        <div className="rounded-[32px] bg-white border border-[#ececf0] overflow-hidden">
+          <div className="lg:hidden">
+            <div className="h-48 sm:h-56 md:h-64 w-full bg-gray-200/70 animate-pulse" />
+            <div className="p-4 space-y-3">
+              <div className="h-4 w-24 rounded bg-gray-200/70 animate-pulse" />
+              <div className="h-6 w-32 rounded bg-gray-200/70 animate-pulse" />
+              <div className="h-10 w-full rounded-full bg-gray-200/70 animate-pulse" />
+              <div className="h-8 w-3/4 rounded bg-gray-200/70 animate-pulse" />
+            </div>
+          </div>
+          <div className="hidden lg:block min-h-[420px] bg-gray-100/70" />
+        </div>
+      </section>
+    );
+  }
   if (!showcase || tabs.length === 0) return null;
 
   // ── Shared content pieces (used by both the desktop curve layout and the
@@ -173,9 +204,12 @@ export default function FeaturedShowcase() {
         {products.map((p, i) => (
           <button
             key={p._id || i}
+            type="button"
             onClick={() => setActiveIndex(i)}
             title={p.title || p.slug}
-            className={`relative shrink-0 h-16 w-16 transition-all duration-300 ${
+            aria-label={`Show ${p.title || p.slug}`}
+            aria-pressed={i === activeIndex}
+            className={`relative shrink-0 h-16 w-16 transition-[opacity,transform] duration-300 ${
               i === activeIndex
                 ? "scale-110 opacity-100"
                 : "opacity-50 hover:opacity-90"
@@ -227,22 +261,24 @@ export default function FeaturedShowcase() {
       <div className="mt-6 flex flex-col gap-2.5">
         {/* Buy Now — straight to checkout (adds the admin-defined quantity) */}
         <button
+          type="button"
           onClick={() => {
             if (promptForVariant(active, router)) return;
             startBuyNowCheckout(active, active.showcaseQty || 1, {}, router);
           }}
-          className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1D1D1F] text-white px-6 py-3 text-sm font-bold shadow-[0_10px_30px_-8px_rgba(29,29,31,0.5)] hover:bg-black active:scale-[0.98] transition-all"
+          className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1D1D1F] text-white px-6 py-3 text-sm font-bold shadow-[0_10px_30px_-8px_rgba(29,29,31,0.5)] hover:bg-black active:scale-[0.98] transition-[background-color,transform]"
         >
           <FaBolt className="w-4 h-4 text-white" />
           Buy Now
         </button>
         {/* Add to Cart — adds the admin-defined quantity */}
         <button
+          type="button"
           onClick={() => {
             if (promptForVariant(active, router)) return;
             addToCart(active, active.showcaseQty || 1);
           }}
-          className="inline-flex items-center justify-center gap-2 rounded-full bg-white/60 border border-[#1D1D1F]/15 text-[#1D1D1F] px-6 py-3 text-sm font-bold hover:bg-white/80 active:scale-[0.98] transition-all"
+          className="inline-flex items-center justify-center gap-2 rounded-full bg-white/60 border border-[#1D1D1F]/15 text-[#1D1D1F] px-6 py-3 text-sm font-bold hover:bg-white/80 active:scale-[0.98] transition-[background-color,transform]"
         >
           <FaShoppingCart className="w-4 h-4" />
           Add to Cart
@@ -296,8 +332,10 @@ export default function FeaturedShowcase() {
           {tabs.map((tab, i) => (
             <button
               key={i}
+              type="button"
               onClick={() => selectTab(i)}
-              className={`shrink-0 whitespace-nowrap px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-[13px] font-semibold backdrop-blur-md transition-all duration-300 active:scale-[0.97] ${
+              aria-pressed={i === activeTabIndex}
+              className={`shrink-0 whitespace-nowrap inline-flex min-h-10 items-center px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-[13px] font-semibold backdrop-blur-md transition-[background-color,color,border-color,box-shadow,transform] duration-300 active:scale-[0.97] ${
                 i === activeTabIndex
                   ? "bg-linear-to-b from-[#2b2b2e] to-[#1D1D1F] text-white border border-white/10 shadow-[0_6px_16px_-6px_rgba(29,29,31,0.5)] "
                   : "bg-[#F2F2F4] text-[#52525B] border border-[#E2E2E6] shadow-[inset_0_1px_0_rgba(255,255,255,0.6)] hover:bg-[#E8E8EC] hover:text-[#1D1D1F]"
@@ -408,9 +446,12 @@ export default function FeaturedShowcase() {
                     {products.map((p, i) => (
                       <button
                         key={p._id || i}
+                        type="button"
                         onClick={() => setActiveIndex(i)}
                         title={p.title || p.slug}
-                        className={`relative shrink-0 h-8 w-8 rounded-lg border overflow-hidden transition-all ${
+                        aria-label={`Show ${p.title || p.slug}`}
+                        aria-pressed={i === activeIndex}
+                        className={`relative shrink-0 h-11 w-11 rounded-lg border overflow-hidden transition-opacity ${
                           i === activeIndex
                             ? "border-[#1D1D1F] ring-1 ring-[#1D1D1F]/20 bg-white"
                             : "border-gray-200 opacity-60 hover:opacity-100 bg-white/70"
@@ -420,7 +461,7 @@ export default function FeaturedShowcase() {
                           src={heroImage(p)}
                           alt={p.title || p.slug}
                           fill
-                          sizes="32px"
+                          sizes="44px"
                           className="object-contain p-0.5"
                         />
                       </button>
@@ -460,26 +501,28 @@ export default function FeaturedShowcase() {
                 {/* Actions — Buy Now full width, then Add to Cart / View Details */}
                 <div className="mt-1.5 grid grid-cols-2 gap-1.5">
                   <button
+                    type="button"
                     onClick={() => {
                       if (promptForVariant(active, router)) return;
                       startBuyNowCheckout(active, active.showcaseQty || 1, {}, router);
                     }}
-                    className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-full bg-[#1D1D1F] text-white py-1.5 text-[11px] font-bold shadow-sm hover:bg-black active:scale-[0.98] transition-all"
+                    className="col-span-2 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-[#1D1D1F] text-white py-1.5 text-[11px] font-bold shadow-sm hover:bg-black active:scale-[0.98] transition-[background-color,transform]"
                   >
                     <FaBolt className="w-3 h-3" /> Buy Now
                   </button>
                   <button
+                    type="button"
                     onClick={() => {
                       if (promptForVariant(active, router)) return;
                       addToCart(active, active.showcaseQty || 1);
                     }}
-                    className="inline-flex items-center justify-center gap-1 rounded-full bg-white border border-[#1D1D1F]/15 text-[#1D1D1F] py-1.5 text-[10px] font-bold whitespace-nowrap hover:bg-[#1D1D1F]/5 active:scale-[0.98] transition-all"
+                    className="inline-flex min-h-11 items-center justify-center gap-1 rounded-full bg-white border border-[#1D1D1F]/15 text-[#1D1D1F] py-1.5 text-[10px] font-bold whitespace-nowrap hover:bg-[#1D1D1F]/5 active:scale-[0.98] transition-[background-color,transform]"
                   >
                     <FaShoppingCart className="w-2.5 h-2.5" /> Add to Cart
                   </button>
                   <Link
                     href={`/product/${active._id}/`}
-                    className="inline-flex items-center justify-center rounded-full border border-[#1D1D1F]/25 text-[#1D1D1F] py-1.5 text-[10px] font-semibold whitespace-nowrap hover:bg-[#1D1D1F]/5 transition-all"
+                    className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#1D1D1F]/25 text-[#1D1D1F] py-1.5 text-[10px] font-semibold whitespace-nowrap hover:bg-[#1D1D1F]/5 transition-colors"
                   >
                     View Details
                   </Link>

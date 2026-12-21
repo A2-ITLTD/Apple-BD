@@ -28,6 +28,7 @@ export default function CategoryCreate({ onSuccess }) {
   const [images, setImages] = useState([]);
   const [tree, setTree] = useState([]);
   const [selectedPath, setSelectedPath] = useState([]);
+  const [isActive, setIsActive] = useState(true);
   const [saving, setSaving] = useState(false);
   const [showPicker, setShowPicker] = useState(false);
 
@@ -84,7 +85,7 @@ export default function CategoryCreate({ onSuccess }) {
         name: name.trim(),
         description: description.trim(),
         parentId: parentId || undefined,
-        isActive: true,
+        isActive,
       };
       if (images.length > 0)
         payload.images = images.filter((img) => !img.__local);
@@ -245,6 +246,15 @@ export default function CategoryCreate({ onSuccess }) {
             })}
           </div>
         </div>
+
+        <label className="flex items-center gap-2 text-sm text-gray-700">
+          <input
+            type="checkbox"
+            checked={isActive}
+            onChange={(e) => setIsActive(e.target.checked)}
+          />
+          <span>Active (visible on storefront)</span>
+        </label>
 
         <div className="flex gap-2">
           <button

@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import { useLanguage } from "@/components/context/LanguageContext";
+import { fetchPublicJson } from "@/lib/publicCache";
 import SectionHeader from "./SectionHeader";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "https://api.applebd.com";
@@ -156,8 +157,7 @@ export default function WhyChooseUs() {
   const [hasImage, setHasImage] = useState(true);
 
   useEffect(() => {
-    fetch(`${API}/api/admin/top-banner`)
-      .then((r) => r.json())
+    fetchPublicJson(`${API}/api/admin/top-banner`)
       .then((d) => {
         const wc = d.whyChooseUs || {};
         setCfg(wc);
@@ -200,7 +200,7 @@ export default function WhyChooseUs() {
       ? configuredPics
       : legacyPic.length > 0
         ? legacyPic
-        : ["/whychoose.jpg"];
+        : ["/whychoose.webp"];
   const collage = Array.from({ length: 4 }, (_, i) => basePics[i % basePics.length]);
   const hasConfigured = configuredPics.length > 0 || legacyPic.length > 0;
 
@@ -230,7 +230,7 @@ export default function WhyChooseUs() {
                     src={src}
                     alt={title}
                     className={TILES[i]}
-                    loading={i === 0 ? "eager" : "lazy"}
+                    loading="lazy"
                     onFail={() => {
                       // Only collapse the whole column when we're relying on the
                       // built-in default (nothing configured) and it fails.
@@ -265,7 +265,7 @@ export default function WhyChooseUs() {
                 return (
                   <div
                     key={i}
-                    className={`rounded-2xl transition-all duration-200 ${
+                    className={`rounded-2xl transition-colors duration-200 ${
                       open
                         ? "bg-[#E5F3FF] shadow-sm ring-1 ring-gray-200 px-4"
                         : "border-b border-gray-200 px-1"
@@ -293,7 +293,7 @@ export default function WhyChooseUs() {
                       </span>
                     </button>
                     <div
-                      className={`grid transition-all duration-300 ${
+                      className={`grid transition-[grid-template-rows,opacity] duration-300 ${
                         open
                           ? "grid-rows-[1fr] opacity-100 pb-4"
                           : "grid-rows-[0fr] opacity-0"

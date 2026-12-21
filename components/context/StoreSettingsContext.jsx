@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
+import { fetchPublicJson } from "@/lib/publicCache";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "https://api.applebd.com";
 
@@ -47,9 +48,8 @@ export function StoreSettingsProvider({ children }) {
   });
 
   useEffect(() => {
-    const refreshSettings = () =>
-      fetch(`${API}/api/admin/top-banner`, { cache: "no-store" })
-        .then((r) => r.json())
+    const refreshSettings = (force = false) =>
+      fetchPublicJson(`${API}/api/admin/top-banner`, { force })
         .then((d) =>
           setSettings({
             storeName: d.storeName || "",
@@ -69,9 +69,10 @@ export function StoreSettingsProvider({ children }) {
         .catch(() => {});
 
     refreshSettings();
-    window.addEventListener("store-settings-updated", refreshSettings);
+    const onUpdated = () => refreshSettings(true);
+    window.addEventListener("store-settings-updated", onUpdated);
     return () =>
-      window.removeEventListener("store-settings-updated", refreshSettings);
+      window.removeEventListener("store-settings-updated", onUpdated);
   }, []);
 
   return (

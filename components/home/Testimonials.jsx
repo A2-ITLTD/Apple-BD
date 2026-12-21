@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import Image from "next/image";
-import { AnimatePresence, motion } from "framer-motion";
 import { FaStar } from "react-icons/fa";
 import { MdVerified } from "react-icons/md";
 import { useLanguage } from "@/components/context/LanguageContext";
@@ -249,48 +248,23 @@ export default function Testimonials() {
           >
             {showSides && (
               <div className="hidden md:block">
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={prevItem._id}
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 0.7 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.4 }}
-                  >
-                    <TestimonialCard item={prevItem} />
-                  </motion.div>
-                </AnimatePresence>
+                <div key={prevItem._id} className="opacity-70">
+                  <TestimonialCard item={prevItem} />
+                </div>
               </div>
             )}
 
             <div className="h-full">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={centerItem._id}
-                  initial={{ opacity: 0, scale: 0.92, y: 12 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.92, y: -12 }}
-                  transition={{ duration: 0.4, ease: "easeOut" }}
-                  className="h-full"
-                >
-                  <TestimonialCard item={centerItem} featured />
-                </motion.div>
-              </AnimatePresence>
+              <div key={centerItem._id} className="h-full">
+                <TestimonialCard item={centerItem} featured />
+              </div>
             </div>
 
             {showSides && (
               <div className="hidden md:block">
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={nextItem._id}
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 0.7 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.4 }}
-                  >
-                    <TestimonialCard item={nextItem} />
-                  </motion.div>
-                </AnimatePresence>
+                <div key={nextItem._id} className="opacity-70">
+                  <TestimonialCard item={nextItem} />
+                </div>
               </div>
             )}
           </div>
@@ -315,7 +289,7 @@ export default function Testimonials() {
           )}
 
           {n > 1 && (
-            <div className="flex justify-center gap-1.5 mt-4 md:mt-7">
+            <div className="flex justify-center mt-1 md:mt-3">
               {items.map((item, i) => (
                 <button
                   key={item._id}
@@ -324,11 +298,18 @@ export default function Testimonials() {
                     setCurrentIndex(i);
                     startAuto();
                   }}
-                  className={`h-1.5 rounded-full transition-all ${
-                    i === currentIndex ? "bg-[#1D1D1F] w-6" : "bg-gray-200 w-1.5"
-                  }`}
+                  className="group flex h-8 w-8 items-center justify-center"
                   aria-label={`Go to testimonial ${i + 1}`}
-                />
+                  aria-current={i === currentIndex ? "true" : undefined}
+                >
+                  <span
+                    className={`block h-1.5 rounded-full transition-colors duration-200 ${
+                      i === currentIndex
+                        ? "bg-[#1D1D1F] w-5"
+                        : "bg-gray-200 w-1.5 group-hover:bg-gray-300"
+                    }`}
+                  />
+                </button>
               ))}
             </div>
           )}

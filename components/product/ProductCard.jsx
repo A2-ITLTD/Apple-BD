@@ -32,7 +32,7 @@ export default function ProductCard({
   product,
   imageWidth = 400,
   imageHeight = 250,
-  imageQuality = 100,
+  imageQuality = 80,
   showActionsOnHover = true,
   showDiscount = true,
   maxTags = 2,
@@ -196,7 +196,7 @@ export default function ProductCard({
   return (
     <>
       <div
-        className="relative bg-white border border-gray-200 ring-1 ring-black/[0.02] rounded-2xl shadow-premium group hover:shadow-premium-hover hover:-translate-y-1 hover:border-gray-300 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] flex flex-col cursor-pointer h-full overflow-hidden"
+        className="relative isolate bg-white border border-gray-200 ring-1 ring-black/[0.02] rounded-2xl shadow-premium group hover:shadow-premium-hover hover:-translate-y-1 hover:border-gray-300 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] flex flex-col cursor-pointer h-full overflow-hidden"
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
       >
@@ -257,6 +257,13 @@ export default function ProductCard({
             </div>
           )}
 
+          {/* Diagonal Limited Offer corner ribbon */}
+          {product.activeOffer && product.activeOffer.showOfferBadge !== false && (
+            <div className="pointer-events-none absolute -right-9 top-[18px] z-10 w-32 rotate-45 bg-orange-500 py-[3px] text-center text-[7.5px] font-bold uppercase tracking-wider text-white shadow-sm group-hover:opacity-0 transition-opacity duration-200">
+              Limited Offer
+            </div>
+          )}
+
           {/* Unified badge stack — hidden on hover to show action buttons */}
           <div className="absolute top-0 left-0 max-w-[78%] p-1.5 pointer-events-none group-hover:opacity-0 transition-opacity duration-200">
             <div className="flex flex-col items-start gap-1">
@@ -297,7 +304,7 @@ export default function ProductCard({
                   addToWishlist(product);
                 }
               }}
-              className="pointer-events-auto w-9 h-9 bg-white/95 backdrop-blur-sm ring-1 ring-black/5 rounded-full flex items-center justify-center shadow-md hover:bg-[#1D1D1F] hover:text-white hover:scale-105 transition-all"
+              className="pointer-events-auto w-11 h-11 bg-white/95 backdrop-blur-sm ring-1 ring-black/5 rounded-full flex items-center justify-center shadow-md hover:bg-[#1D1D1F] hover:text-white hover:scale-105 transition-all"
               title="Add to wishlist"
             >
               <FaHeart className="w-4 h-4" />
@@ -308,7 +315,7 @@ export default function ProductCard({
                 if (isInCompare(product._id)) removeFromCompare(product._id);
                 else addToCompare(product);
               }}
-              className={`pointer-events-auto w-9 h-9 rounded-full flex items-center justify-center shadow-md ring-1 ring-black/5 backdrop-blur-sm hover:scale-105 transition-all ${
+              className={`pointer-events-auto w-11 h-11 rounded-full flex items-center justify-center shadow-md ring-1 ring-black/5 backdrop-blur-sm hover:scale-105 transition-all ${
                 isInCompare(product._id)
                   ? "bg-[#1D1D1F] text-white"
                   : "bg-white/95 hover:bg-[#1D1D1F] hover:text-white"
@@ -401,7 +408,7 @@ export default function ProductCard({
                             if (idx >= 0) setCurrentImageIndex(idx);
                           }
                         }}
-                        className={`pointer-events-auto flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D1D1F]/50 focus-visible:ring-offset-1 ${
+                        className={`pointer-events-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D1D1F]/50 focus-visible:ring-offset-1 ${
                           isSelected
                             ? "ring-2 ring-[#1D1D1F] ring-offset-1"
                             : "hover:bg-gray-100"
@@ -437,7 +444,7 @@ export default function ProductCard({
             <div className="relative z-2 mt-auto pt-2 flex gap-1.5">
               <button
                 disabled
-                className="bg-gray-100 text-gray-500 py-2 px-2 rounded-full text-[10px] font-medium cursor-not-allowed whitespace-nowrap"
+                className="inline-flex min-h-11 items-center bg-gray-100 text-gray-500 py-2 px-3 rounded-full text-[10px] font-medium cursor-not-allowed whitespace-nowrap"
               >
                 {t("home.out_of_stock")}
               </button>
@@ -446,7 +453,7 @@ export default function ProductCard({
                   e.stopPropagation();
                   setWaitlistProduct(product);
                 }}
-                className="flex-1 flex items-center justify-center border border-gray-300 text-[#1D1D1F] gap-0.5 py-2 rounded-full text-[8px] md:text-[8px] font-semibold hover:bg-[#E5F3FF] hover:border-gray-400 transition"
+                className="flex-1 flex items-center justify-center min-h-11 border border-gray-300 text-[#1D1D1F] gap-0.5 py-2 rounded-full text-[8px] md:text-[8px] font-semibold hover:bg-[#E5F3FF] hover:border-gray-400 transition"
               >
                 <FaBell className="w-2 h-2 hidden md:block -mr-0.5" /> Join
                 Waitlist
@@ -461,7 +468,7 @@ export default function ProductCard({
                   if (!ensureCardVariantSelected()) return;
                   startBuyNowCheckout(product, 1, resolveAddSelection(), router);
                 }}
-                className="flex-1 bg-white border border-gray-300 text-[#1D1D1F] py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-semibold hover:bg-gray-50 hover:border-gray-400 active:scale-[0.98] transition-all cursor-pointer"
+                className="flex-1 inline-flex items-center justify-center min-h-11 bg-white border border-gray-300 text-[#1D1D1F] py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-semibold hover:bg-gray-50 hover:border-gray-400 active:scale-[0.98] transition-all cursor-pointer"
               >
                 {t("product.buy_now")}
               </button>
@@ -473,7 +480,7 @@ export default function ProductCard({
                   flyToCart(imageRef.current, mainImage);
                   addToCart(product, 1, resolveAddSelection());
                 }}
-                className="shrink-0 flex items-center justify-center bg-[#1D1D1F] text-white px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full hover:bg-black active:scale-95 shadow-sm transition-all cursor-pointer"
+                className="shrink-0 flex h-11 w-11 items-center justify-center bg-[#1D1D1F] text-white rounded-full hover:bg-black active:scale-95 shadow-sm transition-all cursor-pointer"
                 title={t("home.add_to_cart")}
                 aria-label={t("home.add_to_cart")}
               >

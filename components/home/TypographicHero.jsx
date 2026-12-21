@@ -256,12 +256,13 @@ export default function TypographicHero() {
       />
 
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 pt-10 sm:pt-12 md:pt-14 pb-5 sm:pb-6 md:pb-8">
-        <h1
+        <div
+          aria-hidden="true"
           className="flex flex-wrap items-end justify-center gap-0.5 sm:gap-1 font-black text-[#1F2937] leading-none select-none"
           style={{ fontSize: "clamp(1.9rem, 8vw, 5.25rem)", letterSpacing: "-0.05em" }}
         >
           {nodes}
-        </h1>
+        </div>
 
         <SubscribeForm />
       </div>

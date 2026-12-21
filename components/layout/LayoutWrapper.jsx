@@ -10,6 +10,7 @@ import TypographicHero from "@/components/home/TypographicHero";
 import { StoreSettingsProvider } from "@/components/context/StoreSettingsContext";
 import FaviconManager from "@/components/layout/FaviconManager";
 import MessengerFloat from "@/components/ui/MessengerFloat";
+import { fetchPublicJson } from "@/lib/publicCache";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "https://api.applebd.com";
 
@@ -20,8 +21,7 @@ function TrackingScripts() {
   const skipNextPageview = useRef(true);
 
   useEffect(() => {
-    fetch(`${API}/api/admin/tracking-config`)
-      .then((r) => r.json())
+    fetchPublicJson(`${API}/api/admin/tracking-config`)
       .then(setConfig)
       .catch(() => {});
   }, []);
@@ -165,8 +165,7 @@ function TopBanner() {
   const [cfg, setCfg] = useState({});
 
   useEffect(() => {
-    fetch(`${API}/api/admin/top-banner`)
-      .then((r) => r.json())
+    fetchPublicJson(`${API}/api/admin/top-banner`)
       .then((d) => {
         if (d.enabled) {
           setHtml(d.html || "");

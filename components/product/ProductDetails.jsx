@@ -840,6 +840,11 @@ export default function ProductDetails({ product, relatedProducts = [] }) {
                   </span>
                 )}
               </div>
+                {product.activeOffer && product.activeOffer.showOfferBadge !== false && (
+                  <span className="bg-orange-50 text-orange-700 text-xs font-bold px-2.5 py-1 rounded-full border border-orange-200 w-fit mt-2 inline-flex">
+                    Limited Offer
+                  </span>
+                )}
               {product.freeShipping && (
                 <p className="inline-flex items-center gap-1.5 w-fit text-sm font-semibold text-[#1D1D1F] bg-[#E5F3FF] border border-gray-200 rounded-full px-3 py-1 mt-2">
                   <FaTruck className="w-3.5 h-3.5" /> Free Shipping

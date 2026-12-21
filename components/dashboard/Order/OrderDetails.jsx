@@ -331,6 +331,17 @@ export default function OrderDetails({ orderId }) {
       const data = await r.json();
       if (r.ok) {
         setOrder(data);
+        const b = data?.billingDetails || {};
+        setCustomerForm({
+          name: b.name || "",
+          phone: b.phone || "",
+          email: b.email || data?.userEmail || "",
+          city: b.city || "",
+          zone: b.zone || "",
+          area: b.area || "",
+          address: b.address || "",
+          note: b.note || "",
+        });
         setCustomerEditing(false);
       } else {
         alert(data.error || "Could not update customer info.");

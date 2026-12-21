@@ -7,21 +7,53 @@ import { FeaturedSlider } from "./FeaturedSections";
 
 // Renders a single, individually-placed Featured Row (product carousel) at
 // whatever position it's been given in the homepage layout order.
-export default function FeaturedRow({ sectionId }) {
+export default function FeaturedRow({ sectionId, initialSection }) {
   const API = process.env.NEXT_PUBLIC_API_URL || "https://api.applebd.com";
   const { t, lang } = useLanguage();
-  const [section, setSection] = useState(null);
-  const [loaded, setLoaded] = useState(false);
+  const hasInitial = initialSection !== undefined;
+  const [section, setSection] = useState(hasInitial ? initialSection : null);
+  const [loaded, setLoaded] = useState(hasInitial);
 
   useEffect(() => {
+    let cancelled = false;
     fetch(`${API}/api/featured/${sectionId}`)
       .then((r) => r.json())
-      .then((b) => setSection(b.section || null))
-      .catch(() => setSection(null))
-      .finally(() => setLoaded(true));
+      .then((b) => {
+        if (cancelled) return;
+        const next = b.section || null;
+        setSection((prev) =>
+          JSON.stringify(prev) === JSON.stringify(next) ? prev : next,
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setSection((prev) => prev ?? null);
+      })
+      .finally(() => {
+        if (!cancelled) setLoaded(true);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [API, sectionId]);
 
-  if (!loaded || !section || !section.products?.length) return null;
+  if (!loaded) {
+    return (
+      <div aria-hidden="true" className="w-full bg-[#F0F9FF] py-3 sm:py-6 md:py-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="mb-3 h-7 w-48 rounded bg-gray-200/70 animate-pulse" />
+          <div className="flex gap-2 overflow-hidden">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div
+                key={i}
+                className="h-[230px] shrink-0 basis-1/2 sm:basis-1/3 lg:basis-1/5 rounded-2xl bg-white/70 animate-pulse"
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+  if (!section || !section.products?.length) return null;
 
   return (
     <div className="w-full bg-[#F0F9FF] py-3 sm:py-6 md:py-8">

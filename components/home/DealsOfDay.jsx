@@ -222,8 +222,11 @@ export default function DealsOfDay() {
                   {productImages.map((img, index) => (
                     <button
                       key={index}
+                      type="button"
                       onClick={() => setSelectedImage(index)}
-                      className={`border-2 rounded-lg p-0.5 md:p-1 hover:border-[#1D1D1F] transition ${
+                      aria-label={`Show product image ${index + 1}`}
+                      aria-pressed={selectedImage === index}
+                      className={`border-2 rounded-lg p-0.5 md:p-1 hover:border-[#1D1D1F] transition-colors ${
                         selectedImage === index
                           ? "border-[#1D1D1F]"
                           : "border-gray-300"
@@ -333,31 +336,34 @@ export default function DealsOfDay() {
                     <>
                       <button
                         disabled
-                        className="flex-none bg-gray-200 text-red-500 py-2 md:py-3 px-3 md:px-4 rounded-lg text-xs md:text-sm font-medium cursor-not-allowed whitespace-nowrap"
+                        className="flex-none inline-flex min-h-11 items-center bg-gray-200 text-red-500 py-2 md:py-3 px-3 md:px-4 rounded-lg text-xs md:text-sm font-medium cursor-not-allowed whitespace-nowrap"
                       >
                         {t("home.out_of_stock")}
                       </button>
                       <button
+                        type="button"
                         onClick={() => setWaitlistProduct(mainProduct)}
-                        className="flex-1 flex items-center justify-center gap-2 border-2 border-teal-500 text-teal-700 py-2 md:py-3 rounded-lg text-xs md:text-base font-semibold hover:bg-teal-50 transition"
+                        className="flex-1 flex min-h-11 items-center justify-center gap-2 border-2 border-teal-500 text-teal-700 py-2 md:py-3 rounded-lg text-xs md:text-base font-semibold hover:bg-teal-50 transition-colors"
                       >
                         <FaBell className="w-4 h-4" /> Join Waitlist
                       </button>
                     </>
                   ) : (
                     <button
+                      type="button"
                       onClick={() => {
                         if (mainProduct) {
                           if (promptForVariant(mainProduct, router)) return;
                           startBuyNowCheckout(mainProduct, 1, {}, router);
                         }
                       }}
-                      className="flex-1 bg-[#1D1D1F] text-white py-2.5 md:py-3 rounded-xl text-xs md:text-base font-semibold shadow-sm hover:bg-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D1D1F]/40 focus-visible:ring-offset-2 transition"
+                      className="flex-1 min-h-11 bg-[#1D1D1F] text-white py-2.5 md:py-3 rounded-xl text-xs md:text-base font-semibold shadow-sm hover:bg-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D1D1F]/40 focus-visible:ring-offset-2 transition-colors"
                     >
                       {t("product.buy_now")}
                     </button>
                   )}
                   <button
+                    type="button"
                     onClick={() => {
                       if (!user) {
                         setPendingWishlist(mainProduct);
@@ -368,10 +374,13 @@ export default function DealsOfDay() {
                       }
                     }}
                     aria-pressed={isWishlisted}
+                    aria-label={
+                      isWishlisted ? "Remove from wishlist" : "Add to wishlist"
+                    }
                     title={
                       isWishlisted ? "Remove from wishlist" : "Add to wishlist"
                     }
-                    className={`w-9 h-9 md:w-12 md:h-12 text-sm md:text-base shrink-0 border border-gray-300 rounded-xl flex items-center justify-center hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D1D1F]/40 focus-visible:ring-offset-2 transition ${
+                    className={`w-11 h-11 md:w-12 md:h-12 text-sm md:text-base shrink-0 border border-gray-300 rounded-xl flex items-center justify-center hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D1D1F]/40 focus-visible:ring-offset-2 transition-colors ${
                       isWishlisted
                         ? "border-rose-500 text-rose-500"
                         : "border-gray-300 hover:border-[#1D1D1F] hover:text-[#1D1D1F]"
@@ -380,13 +389,14 @@ export default function DealsOfDay() {
                     {isWishlisted ? <FaHeart /> : <FaRegHeart />}
                   </button>
                   <button
+                    type="button"
                     onClick={() => {
                       if (mainProduct) {
                         if (promptForVariant(mainProduct, router)) return;
                         addToCart(mainProduct, 1);
                       }
                     }}
-                    className="w-9 h-9 md:w-12 md:h-12 text-sm md:text-base shrink-0 border border-gray-300 rounded-xl flex items-center justify-center hover:bg-gray-50 hover:border-[#1D1D1F] hover:text-[#1D1D1F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D1D1F]/40 focus-visible:ring-offset-2 transition"
+                    className="w-11 h-11 md:w-12 md:h-12 text-sm md:text-base shrink-0 border border-gray-300 rounded-xl flex items-center justify-center hover:bg-gray-50 hover:border-[#1D1D1F] hover:text-[#1D1D1F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D1D1F]/40 focus-visible:ring-offset-2 transition-colors"
                     title={t("home.add_to_cart")}
                     aria-label={t("home.add_to_cart")}
                   >
@@ -406,18 +416,20 @@ export default function DealsOfDay() {
                 <h3 className="text-sm md:text-base font-bold">Bestsellers</h3>
                 <div className="flex gap-1">
                   <button
+                    type="button"
                     onClick={() => handleSidebarScroll("up")}
                     disabled={sidebarScroll === 0}
                     aria-label="Previous bestsellers"
-                    className="w-7 h-7 border border-white/25 bg-white/10 text-white rounded-full flex items-center justify-center hover:bg-white/20 transition disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="w-10 h-10 border border-white/25 bg-white/10 text-white rounded-full flex items-center justify-center hover:bg-white/20 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <FaChevronUp />
                   </button>
                   <button
+                    type="button"
                     onClick={() => handleSidebarScroll("down")}
                     disabled={sidebarScroll >= bestsellerProducts.length - 4}
                     aria-label="Next bestsellers"
-                    className="w-7 h-7 border border-white/25 bg-white/10 text-white rounded-full flex items-center justify-center hover:bg-white/20 transition disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="w-10 h-10 border border-white/25 bg-white/10 text-white rounded-full flex items-center justify-center hover:bg-white/20 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <FaChevronDown />
                   </button>

@@ -37,20 +37,29 @@ const FALLBACK_ORDER = [
   "shoppableVideo",
 ].map((key, i) => ({ type: "fixed", key, order: i }));
 
-export default function Home() {
+export default function Home({ initial }) {
   // Fetch the layout at runtime (client-side) so admin reordering in the
   // dashboard reflects on the live homepage immediately on the next visit —
   // even when the storefront is deployed as a static export, where a
   // build-time fetch would freeze the order until the next rebuild.
-  const [layout, setLayout] = useState(FALLBACK_ORDER);
+  // `initial.layout` is the build-time snapshot (if available) so the exported
+  // HTML already renders the right order and sections without a shift; the
+  // runtime fetch below still refreshes it when the admin changes something.
+  const initialLayout =
+    Array.isArray(initial?.layout) && initial.layout.length
+      ? initial.layout
+      : null;
+  const [layout, setLayout] = useState(initialLayout || FALLBACK_ORDER);
 
   useEffect(() => {
     let cancelled = false;
-    fetch(`${API}/api/homepage-layout`, { cache: "no-store" })
+    fetch(`${API}/api/homepage-layout`)
       .then((r) => r.json())
       .then((d) => {
         if (!cancelled && Array.isArray(d.items) && d.items.length) {
-          setLayout(d.items);
+          setLayout((prev) =>
+            JSON.stringify(prev) === JSON.stringify(d.items) ? prev : d.items,
+          );
         }
       })
       .catch(() => {
@@ -61,12 +70,20 @@ export default function Home() {
     };
   }, []);
 
+  const initialFeaturedMap = {};
+  (initial?.featured || []).forEach((s) => {
+    if (s?._id) initialFeaturedMap[s._id] = s;
+  });
+
   const FIXED_MAP = {
-    banner: <Banner />,
+    banner: <Banner initialSlides={initial?.banners} />,
     // The old Store Hero (mini category-icon row) was retired — this slot now
     // renders a thin, admin-controlled promotional strip instead.
     storeHero: (
-      <PromoBanner className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-2 sm:mt-3 mb-1" />
+      <PromoBanner
+        initialBanner={initial?.promoBanner}
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-2 sm:mt-3 mb-1"
+      />
     ),
     shopByCategory: <ShopByCategory />,
     adSlot: (
@@ -89,13 +106,19 @@ export default function Home() {
     <>
       {layout.map((item) =>
         item.type === "featuredRow" ? (
-          <FeaturedRow key={item.featuredSectionId} sectionId={item.featuredSectionId} />
+          <FeaturedRow
+            key={item.featuredSectionId}
+            sectionId={item.featuredSectionId}
+            initialSection={initialFeaturedMap[item.featuredSectionId]}
+          />
         ) : FIXED_MAP[item.key] ? (
           <React.Fragment key={item.key}>
             {FIXED_MAP[item.key]}
             {/* The tabbed "Featured Products" showcase always sits directly
                 after the category grid, independent of the admin layout order. */}
-            {item.key === "shopByCategory" && <FeaturedShowcase />}
+            {item.key === "shopByCategory" && (
+              <FeaturedShowcase initialShowcase={initial?.showcase} />
+            )}
           </React.Fragment>
         ) : null,
       )}

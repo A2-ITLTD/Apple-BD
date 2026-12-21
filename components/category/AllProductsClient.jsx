@@ -19,7 +19,7 @@ const emptyFilters = () => ({
   priceRange: [0, 0], expandedSubIds: new Set(), brands: new Set(), minRating: null,
 });
 
-export default function AllProductsClient({ fixedProductIds, specialCategoryIds, pageTitle = "All Products", pageDescription = "Browse our complete variety of collections", pageBanner = "" }) {
+export default function AllProductsClient({ fixedProductIds, specialCategoryIds, pageTitle = "All Products", pageDescription = "Browse our complete variety of collections", pageBanner = "", afterBanner = null }) {
   const router = useRouter();
   const pathname = usePathname() || "";
   const {
@@ -379,7 +379,12 @@ export default function AllProductsClient({ fixedProductIds, specialCategoryIds,
           </nav>
 
 
-          {pageBanner ? <img src={pageBanner} alt="" className="relative mx-auto mb-5 max-h-80 w-full rounded-2xl object-cover" /> : <PageBanner placement="all-products" />}
+          {pageBanner ? <img src={pageBanner} alt={pageTitle} className="relative mx-auto mb-5 max-h-80 w-full rounded-2xl object-cover" /> : <PageBanner placement="all-products" />}
+          {afterBanner && (
+            <div className="relative z-10 mx-auto -mt-12 mb-6 flex justify-center px-3">
+              {afterBanner}
+            </div>
+          )}
           <div className="relative mx-auto mt-4 max-w-7xl text-center sm:mt-5">
             <h1 className="text-2xl font-bold tracking-tight text-[#1F2937] sm:text-3xl md:text-4xl">
               {pageTitle}

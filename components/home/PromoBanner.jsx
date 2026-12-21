@@ -25,6 +25,24 @@ function getRemaining(endsAt) {
 
 const pad = (n) => String(n).padStart(2, "0");
 
+// Local uploads can contain large uniform padding around the actual artwork
+// (e.g. a thin promo strip exported on a tall white canvas). Request a resized
+// + auto-trimmed variant from the backend so the mobile promo strip doesn't
+// reserve the empty padding as vertical whitespace. Non-upload/CDN URLs are
+// returned untouched.
+function mobileBannerSrc(url) {
+  if (!url || !url.includes("/uploads/")) return url;
+  try {
+    const u = new URL(url, API);
+    u.searchParams.set("w", "1200");
+    u.searchParams.set("q", "80");
+    u.searchParams.set("trim", "1");
+    return u.toString();
+  } catch {
+    return url;
+  }
+}
+
 // Countdown unit: compact dark tile with the padded number (no unit label).
 function TimePill({ value }) {
   return (
@@ -93,14 +111,21 @@ function Countdown({ endsAt }) {
 // link, the desktop strip height and an optional flash-sale countdown timer
 // (rendered as a thin row directly above the banner). Renders nothing when
 // disabled/unset.
-export default function PromoBanner({ className = "" }) {
-  const [banner, setBanner] = useState(undefined); // undefined = loading
+export default function PromoBanner({ className = "", initialBanner }) {
+  const [banner, setBanner] = useState(
+    initialBanner === undefined ? undefined : initialBanner,
+  ); // undefined = loading
 
   useEffect(() => {
-    fetch(`${API}/api/promo-banner`, { cache: "no-store" })
+    fetch(`${API}/api/promo-banner`)
       .then((r) => r.json())
-      .then((d) => setBanner(d.banner || null))
-      .catch(() => setBanner(null));
+      .then((d) => {
+        const next = d.banner || null;
+        setBanner((prev) =>
+          JSON.stringify(prev) === JSON.stringify(next) ? prev : next,
+        );
+      })
+      .catch(() => {});
   }, []);
 
   if (!banner) return null; // loading (undefined) or nothing configured (null)
@@ -113,14 +138,15 @@ export default function PromoBanner({ className = "" }) {
 
   const imageBox = hasMobile ? (
     <>
-      {/* Mobile: dedicated banner shown in full at its natural aspect ratio
-          (no cropping) so a purpose-made mobile creative displays completely. */}
+      {/* Mobile: dedicated banner, auto-trimmed so uniform padding baked into
+          the exported artwork doesn't create huge gaps around the strip. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={banner.mobileImage.url}
+        src={mobileBannerSrc(banner.mobileImage.url)}
         alt="Promotion"
         className="block w-full h-auto border border-white sm:hidden"
         loading="lazy"
+        decoding="async"
       />
       {/* Desktop: thin fixed-height strip. */}
       <div

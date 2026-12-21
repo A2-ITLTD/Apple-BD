@@ -8,6 +8,9 @@ import {
   FaEdit,
   FaTrash,
   FaPlus,
+  FaEye,
+  FaEyeSlash,
+  FaGripVertical,
 } from "react-icons/fa";
 import { uploadAdminImage } from "@/lib/uploadImage";
 
@@ -23,6 +26,34 @@ export default function CategoryManager() {
   const [showCreateMain, setShowCreateMain] = useState(false);
   const [editingCategory, setEditingCategory] = useState(null);
   const [expandedIds, setExpandedIds] = useState(new Set());
+  const [dragState, setDragState] = useState(null); // { id, parentKey }
+  const [dragOverId, setDragOverId] = useState(null);
+  const [reordering, setReordering] = useState(false);
+
+  const buildTreeFromFlat = (items) => {
+    const map = {};
+    (items || []).forEach((item) => {
+      map[String(item._id)] = { ...item, children: [] };
+    });
+    const roots = [];
+    (items || []).forEach((item) => {
+      const node = map[String(item._id)];
+      const pid = item.parent ? String(item.parent) : null;
+      if (pid && map[pid]) {
+        map[pid].children.push(node);
+      } else {
+        roots.push(node);
+      }
+    });
+    const sortNodes = (arr) => {
+      arr.sort((a, b) => (a.order || 0) - (b.order || 0) || String(a.name).localeCompare(String(b.name)));
+      arr.forEach((n) => {
+        if (n.children?.length) sortNodes(n.children);
+      });
+    };
+    sortNodes(roots);
+    return roots;
+  };
 
   useEffect(() => {
     if (!user) refreshUser();
@@ -31,6 +62,15 @@ export default function CategoryManager() {
   const fetchCategories = useCallback(async () => {
     setLoading(true);
     try {
+      const adminResp = await fetch(`${API}/api/admin/categories`, {
+        credentials: "include",
+        cache: "no-store",
+      });
+      if (adminResp.ok) {
+        const body = await adminResp.json();
+        setCategories(buildTreeFromFlat(body.items || []));
+        return;
+      }
       const resp = await fetch(`${API}/api/products/categories`, {
         cache: "no-store",
       });
@@ -52,6 +92,87 @@ export default function CategoryManager() {
     if (newSet.has(id)) newSet.delete(id);
     else newSet.add(id);
     setExpandedIds(newSet);
+  };
+
+  const handleToggleActive = async (cat) => {
+    const nextActive = cat.isActive === false;
+    try {
+      const resp = await fetch(`${API}/api/admin/categories/${cat._id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ isActive: nextActive }),
+      });
+      const body = await resp.json();
+      if (!resp.ok) throw new Error(body.error || "Failed to update visibility");
+      fetchCategories();
+    } catch (err) {
+      alert(err.message);
+    }
+  };
+
+  const reorderSiblingsInTree = (nodes, parentKey, sourceId, targetId) => {
+    const cloneList = (arr) => arr.map((n) => ({ ...n, children: n.children ? cloneList(n.children) : [] }));
+    const treeCopy = cloneList(nodes);
+
+    const findAndReorder = (list, currentKey) => {
+      if (currentKey === parentKey) {
+        const fromIdx = list.findIndex((i) => String(i._id) === String(sourceId));
+        const toIdx = list.findIndex((i) => String(i._id) === String(targetId));
+        if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return null;
+        const [moved] = list.splice(fromIdx, 1);
+        list.splice(toIdx, 0, moved);
+        return list.map((item, idx) => {
+          item.order = idx;
+          return { id: String(item._id), order: idx };
+        });
+      }
+      for (const n of list) {
+        if (n.children?.length) {
+          const res = findAndReorder(n.children, String(n._id));
+          if (res) return res;
+        }
+      }
+      return null;
+    };
+
+    const updates = findAndReorder(treeCopy, "root");
+    return { treeCopy, updates };
+  };
+
+  const handleDropCategory = async (targetCat, parentKey) => {
+    setDragOverId(null);
+    if (!dragState || dragState.parentKey !== parentKey || dragState.id === String(targetCat._id)) {
+      setDragState(null);
+      return;
+    }
+    const { treeCopy, updates } = reorderSiblingsInTree(
+      categories,
+      parentKey,
+      dragState.id,
+      String(targetCat._id),
+    );
+    setDragState(null);
+    if (!updates || updates.length === 0) return;
+
+    const prevCategories = categories;
+    setCategories(treeCopy);
+    setReordering(true);
+    try {
+      const resp = await fetch(`${API}/api/admin/categories/reorder`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ items: updates }),
+      });
+      const body = await resp.json();
+      if (!resp.ok) throw new Error(body.error || "Failed to save order");
+    } catch (err) {
+      setCategories(prevCategories);
+      alert(err.message);
+    } finally {
+      setReordering(false);
+    }
   };
 
   const handleDelete = async (cat) => {
@@ -88,16 +209,52 @@ export default function CategoryManager() {
     });
   };
 
-  const renderCategory = (cat, depth = 0) => {
+  const renderCategory = (cat, depth = 0, parentKey = "root") => {
     const hasChildren = cat.children && cat.children.length > 0;
     const isExpanded = expandedIds.has(cat._id);
+    const isHidden = cat.isActive === false;
+    const isDragTarget = dragOverId === String(cat._id) && dragState?.parentKey === parentKey;
     const levelLabel =
       cat.level === 0 ? "Main" : cat.level === 1 ? "Sub" : `L${cat.level}`;
 
     return (
       <div key={cat._id} style={{ paddingLeft: depth * 20 }}>
-        <div className="flex items-center justify-between py-3 px-3 sm:px-4 border-b hover:bg-gray-50 gap-2">
+        <div
+          draggable={!searchTerm && !reordering}
+          onDragStart={(e) => {
+            setDragState({ id: String(cat._id), parentKey });
+            e.dataTransfer.effectAllowed = "move";
+          }}
+          onDragOver={(e) => {
+            if (dragState?.parentKey === parentKey && dragState.id !== String(cat._id)) {
+              e.preventDefault();
+              setDragOverId(String(cat._id));
+            }
+          }}
+          onDragLeave={() => {
+            if (dragOverId === String(cat._id)) setDragOverId(null);
+          }}
+          onDrop={(e) => {
+            e.preventDefault();
+            handleDropCategory(cat, parentKey);
+          }}
+          onDragEnd={() => {
+            setDragState(null);
+            setDragOverId(null);
+          }}
+          className={`flex items-center justify-between py-3 px-3 sm:px-4 border-b gap-2 transition ${
+            isHidden ? "bg-gray-50 opacity-65" : "hover:bg-gray-50"
+          } ${isDragTarget ? "border-t-2 border-t-blue-500 bg-blue-50/40" : ""}`}
+        >
           <div className="flex items-center gap-2 sm:gap-4 flex-1 min-w-0">
+            {!searchTerm && (
+              <span
+                className="cursor-grab text-gray-400 hover:text-gray-600 shrink-0"
+                title="Drag to reorder"
+              >
+                <FaGripVertical />
+              </span>
+            )}
             <button
               onClick={() => hasChildren && toggleExpand(cat._id)}
               className="w-6 h-6 flex items-center justify-center shrink-0"
@@ -126,7 +283,14 @@ export default function CategoryManager() {
             </div>
 
             <div className="min-w-0">
-              <div className="font-medium truncate">{cat.name}</div>
+              <div className="flex items-center gap-2">
+                <span className="font-medium truncate">{cat.name}</span>
+                {isHidden && (
+                  <span className="rounded-full bg-gray-200 px-2 py-0.5 text-[10px] font-medium text-gray-600">
+                    Hidden
+                  </span>
+                )}
+              </div>
               <div className="text-xs text-gray-500">
                 ID: {String(cat._id).slice(0, 8)}
               </div>
@@ -142,6 +306,18 @@ export default function CategoryManager() {
                 {cat.children.length}
               </span>
             )}
+
+            <button
+              onClick={() => handleToggleActive(cat)}
+              className={`p-2 rounded-xl ${
+                isHidden
+                  ? "text-gray-500 hover:bg-gray-200"
+                  : "text-green-700 hover:bg-green-50"
+              }`}
+              title={isHidden ? "Show on storefront" : "Hide from storefront"}
+            >
+              {isHidden ? <FaEyeSlash /> : <FaEye />}
+            </button>
 
             <button
               onClick={() => setEditingCategory(cat)}
@@ -165,7 +341,7 @@ export default function CategoryManager() {
 
         {isExpanded && hasChildren && (
           <div>
-            {cat.children.map((child) => renderCategory(child, depth + 1))}
+            {cat.children.map((child) => renderCategory(child, depth + 1, String(cat._id)))}
           </div>
         )}
       </div>

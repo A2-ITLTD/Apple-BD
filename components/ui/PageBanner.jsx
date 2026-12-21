@@ -2,13 +2,13 @@ import Image from "next/image";
 
 const STATIC_BANNERS = {
   help: {
-    image: "/banner/Trusted Apple Gadgets in Bangladesh.png",
+    image: "/banner/trusted-apple-gadgets.webp",
     alt: "Trusted Apple gadgets in Bangladesh with authentic products and fast delivery",
     className: "h-14 sm:h-28 md:h-32 lg:h-40 xl:h-52",
     imageClassName: "object-cover object-center",
   },
   "all-products": {
-    image: "/banner/Explore Premium Apple Accessories.png",
+    image: "/banner/premium-apple-accessories.webp",
     alt: "Explore premium Apple accessories and gadgets",
     className: "h-32 sm:h-44 md:h-52 lg:h-72 xl:h-[375px]",
     imageClassName: "object-cover object-[20%_center] sm:object-center",

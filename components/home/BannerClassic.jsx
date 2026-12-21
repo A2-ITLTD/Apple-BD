@@ -26,7 +26,7 @@ const playfair = Playfair_Display({
 const FALLBACK = [
   {
     _id: "fallback-1",
-    image: { url: "/banner/Oven_Big_banner_1.jpg" },
+    image: { url: "/banner/oven-big-banner-1.webp" },
     badge: "Smarter Every Day",
     title: "Your Time. Your *Style.*",
     subtitle:
@@ -223,21 +223,27 @@ const BannerClassic = () => {
 
         {/* dots — bottom center of the window */}
         {total > 1 && (
-          <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2">
+          <div className="absolute bottom-1 left-1/2 flex -translate-x-1/2 items-center">
             {slides.map((s, i) => (
               <button
                 key={s._id || i}
+                type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   goTo(i);
                 }}
                 aria-label={`Go to slide ${i + 1}`}
-                className={`h-1.5 rounded-full transition-all ${
-                  i === current
-                    ? "w-6 bg-white"
-                    : "w-1.5 bg-white/60 hover:bg-white/90"
-                }`}
-              />
+                aria-current={i === current ? "true" : undefined}
+                className="group flex h-8 w-8 items-center justify-center"
+              >
+                <span
+                  className={`block h-1.5 rounded-full transition-colors ${
+                    i === current
+                      ? "w-6 bg-white"
+                      : "w-1.5 bg-white/60 group-hover:bg-white/90"
+                  }`}
+                />
+              </button>
             ))}
           </div>
         )}

@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
+import { fetchPublicJson } from "@/lib/publicCache";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "https://api.applebd.com";
 const CACHE_KEY = "custom_code_cfg";
@@ -80,8 +81,7 @@ export default function TrackingCodeInjector() {
       return;
     }
 
-    fetch(`${API}/api/admin/custom-code`)
-      .then((r) => r.json())
+    fetchPublicJson(`${API}/api/admin/custom-code`)
       .then((data) => {
         writeCache(data);
         injectAll(data);

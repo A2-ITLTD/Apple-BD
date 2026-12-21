@@ -452,6 +452,52 @@ export default function Navbar() {
 
         {/* Right: actions */}
         <div className="-mr-1 flex items-center gap-0 md:gap-0.5">
+          {/* Offers */}
+          <Link
+            href="/offers"
+            className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-orange-300 px-3 py-1 text-sm font-semibold transition hover:border-orange-400 hover:bg-orange-50/40"
+            title="Offers"
+            aria-label="Offers"
+          >
+            <svg
+              className="w-5 h-5 gift-wiggle shrink-0"
+              viewBox="0 0 24 24"
+              fill="none"
+            >
+              {/* Gift box body */}
+              <rect x="3" y="10" width="16" height="11" rx="2" fill="#F59E0B" />
+              {/* Gift box lid */}
+              <rect x="2" y="7" width="18" height="4" rx="1.2" fill="#FBBF24" />
+              {/* Vertical red ribbon */}
+              <rect x="9.5" y="7" width="3" height="14" fill="#DC2626" />
+              {/* Bow loops */}
+              <path
+                d="M11 7C9 3.5 5.5 4 6.5 6.8C7.1 8 9.2 7.5 11 7Z"
+                fill="#DC2626"
+              />
+              <path
+                d="M11 7C13 3.5 16.5 4 15.5 6.8C14.9 8 12.8 7.5 11 7Z"
+                fill="#B91C1C"
+              />
+              {/* Small % tag badge */}
+              <circle cx="17.5" cy="15.5" r="4" fill="#EF4444" stroke="#FFFFFF" strokeWidth="1" />
+              <text
+                x="17.5"
+                y="17.4"
+                textAnchor="middle"
+                fill="#FFFFFF"
+                fontSize="5.2"
+                fontWeight="700"
+                fontFamily="system-ui, sans-serif"
+              >
+                %
+              </text>
+            </svg>
+            <span className="bg-gradient-to-r from-[#EA580C] via-[#F97316] to-[#F59E0B] bg-clip-text text-transparent font-bold">
+              Offers
+            </span>
+          </Link>
+
           {/* Track order */}
           <Link
             href="/track-order"

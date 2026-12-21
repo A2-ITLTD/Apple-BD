@@ -100,8 +100,9 @@ export function FeaturedSlider({ products }) {
           from sm up. */}
       {maxIndex > 0 && (
         <button
+          type="button"
           onClick={() => go(-1)}
-          className="hidden sm:flex absolute left-0 top-1/2 -translate-y-1/2 sm:-translate-x-4 z-10 w-8 h-8 text-base leading-none bg-white shadow-md rounded-full items-center justify-center text-gray-600 hover:bg-[#1D1D1F] hover:text-white transition"
+          className="hidden sm:flex absolute left-0 top-1/2 -translate-y-1/2 sm:-translate-x-4 z-10 w-11 h-11 text-base leading-none bg-white shadow-md rounded-full items-center justify-center text-gray-600 hover:bg-[#1D1D1F] hover:text-white transition-colors"
           aria-label="Previous"
         >
           ‹
@@ -138,8 +139,9 @@ export function FeaturedSlider({ products }) {
       {/* Right arrow */}
       {maxIndex > 0 && (
         <button
+          type="button"
           onClick={() => go(1)}
-          className="hidden sm:flex absolute right-0 top-1/2 -translate-y-1/2 sm:translate-x-4 z-10 w-8 h-8 text-base leading-none bg-white shadow-md rounded-full items-center justify-center text-gray-600 hover:bg-[#1D1D1F] hover:text-white transition"
+          className="hidden sm:flex absolute right-0 top-1/2 -translate-y-1/2 sm:translate-x-4 z-10 w-11 h-11 text-base leading-none bg-white shadow-md rounded-full items-center justify-center text-gray-600 hover:bg-[#1D1D1F] hover:text-white transition-colors"
           aria-label="Next"
         >
           ›
@@ -148,16 +150,27 @@ export function FeaturedSlider({ products }) {
 
       {/* Dots */}
       {dots.length > 1 && (
-        <div className="flex justify-center gap-1.5 mt-1.5 sm:mt-4">
+        <div className="flex justify-center mt-1 sm:mt-2">
           {dots.map((_, i) => (
             <button
               key={i}
+              type="button"
               onClick={() => {
                 setCurrentIndex(i);
                 startAuto();
               }}
-              className={`w-2 h-2 rounded-full transition-all ${i === currentIndex ? "bg-[#1D1D1F] w-4" : "bg-gray-300"}`}
-            />
+              className="group flex h-8 w-8 items-center justify-center"
+              aria-label={`Go to slide ${i + 1}`}
+              aria-current={i === currentIndex ? "true" : undefined}
+            >
+              <span
+                className={`block h-2 rounded-full transition-colors ${
+                  i === currentIndex
+                    ? "bg-[#1D1D1F] w-4"
+                    : "bg-gray-300 w-2 group-hover:bg-gray-400"
+                }`}
+              />
+            </button>
           ))}
         </div>
       )}

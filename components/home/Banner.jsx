@@ -27,7 +27,7 @@ const playfair = Playfair_Display({
 const FALLBACK = [
   {
     _id: "fallback-1",
-    image: { url: "/banner/Oven_Big_banner_1.jpg" },
+    image: { url: "/banner/oven-big-banner-1.webp" },
     badge: "Smarter Every Day",
     title: "Your Time. Your *Style.*",
     subtitle:
@@ -39,18 +39,27 @@ const FALLBACK = [
   },
 ];
 
-const Banner = () => {
+const Banner = ({ initialSlides }) => {
   const API = process.env.NEXT_PUBLIC_API_URL || "https://api.applebd.com";
   const router = useRouter();
-  const [slides, setSlides] = useState([]);
+  const [slides, setSlides] = useState(
+    Array.isArray(initialSlides) ? initialSlides : [],
+  );
   const [current, setCurrent] = useState(0);
   const autoRef = useRef(null);
 
   useEffect(() => {
     fetch(`${API}/api/banners`)
       .then((r) => r.json())
-      .then((b) => setSlides((b.items || []).length > 0 ? b.items : FALLBACK))
-      .catch(() => setSlides(FALLBACK));
+      .then((b) => {
+        const items = (b.items || []).length > 0 ? b.items : FALLBACK;
+        setSlides((prev) =>
+          JSON.stringify(prev) === JSON.stringify(items) ? prev : items,
+        );
+      })
+      .catch(() =>
+        setSlides((prev) => (prev.length > 0 ? prev : FALLBACK)),
+      );
   }, [API]);
 
   const total = slides.length;
@@ -89,7 +98,21 @@ const Banner = () => {
       );
 
   const slide = slides[current] || slides[0];
-  if (!slide) return <section className="h-120 bg-[#F0F9FF]" />;
+  if (!slide)
+    return (
+      <section
+        aria-hidden="true"
+        className="relative h-68 w-full overflow-hidden -mt-12 min-[420px]:h-76 sm:h-112 md:-mt-14 md:h-136 lg:h-165 bg-[#F0F9FF]"
+      >
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(120% 90% at 50% 20%, #FFFFFF 0%, #F0F9FF 70%, #EFF8FE 100%)",
+          }}
+        />
+      </section>
+    );
 
   const goToLink = () => {
     if (slide?.buttonLink) router.push(slide.buttonLink);
@@ -137,7 +160,7 @@ const Banner = () => {
               alt={s.title || "Banner"}
               fill
               priority={i === 0}
-              quality={90}
+              quality={80}
               sizes="30vw"
               className="object-contain object-center drop-shadow-[0_30px_50px_rgba(30,40,60,0.25)]"
             />
@@ -161,7 +184,8 @@ const Banner = () => {
               alt=""
               aria-hidden="true"
               fill
-              quality={90}
+              priority={i === 0}
+              quality={80}
               sizes="30vw"
               className="object-contain object-center drop-shadow-[0_30px_50px_rgba(30,40,60,0.25)]"
             />
@@ -243,18 +267,24 @@ const Banner = () => {
 
       {/* ── Dots ── */}
       {total > 1 && (
-        <div className="absolute bottom-6 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2">
+        <div className="absolute bottom-2 left-1/2 z-10 flex -translate-x-1/2 items-center">
           {slides.map((s, i) => (
             <button
               key={s._id || i}
+              type="button"
               onClick={() => goTo(i)}
               aria-label={`Go to slide ${i + 1}`}
-              className={`h-1.5 rounded-full transition-all ${
-                i === current
-                  ? "w-6 bg-[#1D1D1F]"
-                  : "w-1.5 bg-black/25 hover:bg-black/50"
-              }`}
-            />
+              aria-current={i === current ? "true" : undefined}
+              className="group flex h-8 w-8 items-center justify-center"
+            >
+              <span
+                className={`block h-1.5 rounded-full transition-colors duration-300 ${
+                  i === current
+                    ? "w-6 bg-[#1D1D1F]"
+                    : "w-1.5 bg-black/25 group-hover:bg-black/50"
+                }`}
+              />
+            </button>
           ))}
         </div>
       )}

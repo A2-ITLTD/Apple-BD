@@ -40,8 +40,13 @@ const nextConfig = {
   //   return [{ source: '/(.*)', headers: securityHeaders }];
   // },
   images: {
-    unoptimized: true,
-    qualities: [75, 90, 100],
+    // Static export can't use the built-in optimizer; a custom loader appends
+    // width/quality params so local uploads get responsive, resized variants
+    // from the backend and Cloudinary assets use Cloudinary transforms.
+    loader: "custom",
+    loaderFile: "./imageLoader.js",
+    deviceSizes: [360, 480, 640, 768, 828, 1080, 1200, 1440, 1920, 2560],
+    imageSizes: [32, 48, 64, 96, 128, 256, 384],
     remotePatterns: [
       // New uploads are served from our own backend's /uploads folder.
       { protocol: "https", hostname: "api.applebd.com" },

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import OrderTrackingTimeline from "@/components/order/OrderTrackingTimeline";
 import { variantLabel } from "@/lib/variantLabel";
 import OrderItemVariantEditor from "@/components/order/OrderItemVariantEditor";
+import { normalizePhoneDigits } from "@/lib/normalizePhone";
 import BookWithCourierModal from "@/components/dashboard/Order/BookWithCourierModal";
 import { formatOrderId } from "@/lib/orderId";
 
@@ -1101,12 +1102,14 @@ export default function OrderDetails({ orderId }) {
                     </label>
                     <input
                       value={customerForm[key]}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        const rawVal = e.target.value;
+                        const val = key === "phone" ? normalizePhoneDigits(rawVal) : rawVal;
                         setCustomerForm((prev) => ({
                           ...prev,
-                          [key]: e.target.value,
-                        }))
-                      }
+                          [key]: val,
+                        }));
+                      }}
                       className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2"
                     />
                   </div>

@@ -224,10 +224,16 @@ export const CartProvider = ({ children }) => {
     setStorageItem(WISHLIST_STORAGE_KEY, wishlistItems);
   }, [wishlistItems, wishlistHydrated]);
 
-  // Sync cart to server (debounced, only when logged in).
+  const isAdminAccount = Boolean(
+    user?.isAdmin ||
+      user?.role === "admin" ||
+      user?.role === "moderator" ||
+      user?.role === "superadmin",
+  );
+  // Sync cart to server (debounced, only when logged in as a regular customer).
   // Send slim items — full product objects are reconstructed server-side.
   useEffect(() => {
-    if (!user?._id) return;
+    if (!user?._id || isAdminAccount) return;
     clearTimeout(cartSyncTimer.current);
     cartSyncTimer.current = setTimeout(() => {
       fetch(`${API}/api/user/cart`, {
@@ -242,7 +248,7 @@ export const CartProvider = ({ children }) => {
 
   // Sync wishlist to server (debounced, only when logged in)
   useEffect(() => {
-    if (!user?._id) return;
+    if (!user?._id || isAdminAccount) return;
     clearTimeout(wishlistSyncTimer.current);
     wishlistSyncTimer.current = setTimeout(() => {
       fetch(`${API}/api/user/wishlist`, {

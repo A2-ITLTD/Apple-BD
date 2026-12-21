@@ -94,6 +94,7 @@ export default function OrderDetails({ orderId }) {
   const [customerForm, setCustomerForm] = useState({
     name: "",
     phone: "",
+    secondaryPhone: "",
     email: "",
     city: "",
     zone: "",
@@ -134,6 +135,7 @@ export default function OrderDetails({ orderId }) {
         setCustomerForm({
           name: billing.name || "",
           phone: billing.phone || "",
+          secondaryPhone: billing.secondaryPhone || "",
           email: billing.email || d?.userEmail || "",
           city: billing.city || "",
           zone: billing.zone || "",
@@ -336,6 +338,7 @@ export default function OrderDetails({ orderId }) {
         setCustomerForm({
           name: b.name || "",
           phone: b.phone || "",
+          secondaryPhone: b.secondaryPhone || "",
           email: b.email || data?.userEmail || "",
           city: b.city || "",
           zone: b.zone || "",
@@ -1070,15 +1073,20 @@ export default function OrderDetails({ orderId }) {
                     {billing.name || "—"}
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-col gap-0.5">
                   <span className="text-gray-700">{billing.phone || "—"}</span>
+                  {billing.secondaryPhone && (
+                    <span className="text-xs text-gray-500">
+                      Secondary: {billing.secondaryPhone}
+                    </span>
+                  )}
                 </div>
                 <p className="text-gray-500 text-xs">
                   {billing.email || order.userEmail || "No email address"}
                 </p>
                 <div>
                   <p className="text-xs text-gray-400 mb-1">Shipping Address</p>
-                  <p className="text-gray-700">{address || "—"}</p>
+                  <p className="text-gray-700 break-words break-all">{address || "—"}</p>
                 </div>
                 <p className="text-xs text-gray-400">
                   Billing: Same as shipping address
@@ -1089,6 +1097,7 @@ export default function OrderDetails({ orderId }) {
                 {[
                   ["name", "Name *"],
                   ["phone", "Phone *"],
+                  ["secondaryPhone", "Secondary Phone"],
                   ["email", "Email"],
                   ["city", "City"],
                   ["zone", "Zone"],
@@ -1104,7 +1113,10 @@ export default function OrderDetails({ orderId }) {
                       value={customerForm[key]}
                       onChange={(e) => {
                         const rawVal = e.target.value;
-                        const val = key === "phone" ? normalizePhoneDigits(rawVal) : rawVal;
+                        const val =
+                          key === "phone" || key === "secondaryPhone"
+                            ? normalizePhoneDigits(rawVal)
+                            : rawVal;
                         setCustomerForm((prev) => ({
                           ...prev,
                           [key]: val,

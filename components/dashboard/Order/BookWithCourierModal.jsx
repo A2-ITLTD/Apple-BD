@@ -2,6 +2,23 @@
 
 import React, { useEffect, useState } from "react";
 import { variantLabel } from "@/lib/variantLabel";
+import { normalizePhoneDigits } from "@/lib/normalizePhone";
+
+function splitPhoneNumbers(rawPhone, rawSecondary = "") {
+  const cleanSecondary = normalizePhoneDigits(rawSecondary).trim();
+  const normalized = normalizePhoneDigits(rawPhone).trim();
+  if (cleanSecondary) {
+    return { primary: normalized, secondary: cleanSecondary };
+  }
+  const parts = normalized
+    .split(/[\/,;|\s]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (parts.length >= 2) {
+    return { primary: parts[0], secondary: parts[1] };
+  }
+  return { primary: normalized, secondary: "" };
+}
 
 const API = process.env.NEXT_PUBLIC_API_URL || "https://api.applebd.com";
 
@@ -21,6 +38,8 @@ export default function BookWithCourierModal({
     note: "",
     deliveryAreaId: "",
     deliveryAreaName: "",
+    recipientPhone: "",
+    recipientSecondaryPhone: "",
   });
 
   const isCod = order?.paymentMethod === "cash-on-delivery";
@@ -29,12 +48,18 @@ export default function BookWithCourierModal({
 
   useEffect(() => {
     if (!open || !order) return;
+    const { primary, secondary } = splitPhoneNumbers(
+      order.billingDetails?.phone,
+      order.billingDetails?.secondaryPhone,
+    );
     setForm((prev) => ({
       ...prev,
       codAmount: String(
         prev.codAmount || (isCod ? Math.round(Number(order.total || 0)) : 0),
       ),
       note: order.billingDetails?.note || "",
+      recipientPhone: primary,
+      recipientSecondaryPhone: secondary,
     }));
     setLoadingOptions(true);
     fetch(`${API}/api/admin/couriers/booking-options`, {
@@ -77,6 +102,9 @@ export default function BookWithCourierModal({
               ? Number(form.deliveryAreaId)
               : undefined,
             deliveryAreaName: form.deliveryAreaName || undefined,
+            recipientPhone: normalizePhoneDigits(form.recipientPhone).trim() || undefined,
+            recipientSecondaryPhone:
+              normalizePhoneDigits(form.recipientSecondaryPhone).trim() || undefined,
           }),
         },
       );
@@ -281,10 +309,50 @@ export default function BookWithCourierModal({
               )}
             </div>
 
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">
+                  Primary Phone *
+                </label>
+                <input
+                  type="tel"
+                  value={form.recipientPhone}
+                  onChange={(e) =>
+                    setForm((p) => ({
+                      ...p,
+                      recipientPhone: normalizePhoneDigits(e.target.value),
+                    }))
+                  }
+                  placeholder="01XXXXXXXXX"
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">
+                  Secondary Phone (optional)
+                </label>
+                <input
+                  type="tel"
+                  value={form.recipientSecondaryPhone}
+                  onChange={(e) =>
+                    setForm((p) => ({
+                      ...p,
+                      recipientSecondaryPhone: normalizePhoneDigits(e.target.value),
+                    }))
+                  }
+                  placeholder="01XXXXXXXXX"
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                />
+              </div>
+            </div>
+
             <div className="text-xs text-gray-500 bg-gray-50 rounded-lg p-3 space-y-1">
               <p>
                 <strong>To:</strong> {order.billingDetails?.name} ·{" "}
-                {order.billingDetails?.phone}
+                {form.recipientPhone || order.billingDetails?.phone}
+                {form.recipientSecondaryPhone
+                  ? ` / ${form.recipientSecondaryPhone}`
+                  : ""}
               </p>
               <p>
                 <strong>Address:</strong>{" "}

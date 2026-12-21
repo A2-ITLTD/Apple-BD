@@ -8,6 +8,7 @@ import React, {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { normalizePhoneDigits } from "@/lib/normalizePhone";
 import SearchableSelect from "@/components/ui/SearchableSelect";
 import OrderItemVariantEditor from "@/components/order/OrderItemVariantEditor";
 
@@ -33,6 +34,7 @@ const INITIAL_STATUSES = [
 const emptyBilling = {
   name: "",
   phone: "",
+  secondaryPhone: "",
   email: "",
   city: "",
   zone: "",
@@ -335,7 +337,8 @@ export default function CreateOrderModal({ onClose, onCreated, prefill = {} }) {
         body: JSON.stringify({
           billingDetails: {
             name: billing.name.trim(),
-            phone: billing.phone.trim(),
+            phone: normalizePhoneDigits(billing.phone).trim(),
+            secondaryPhone: normalizePhoneDigits(billing.secondaryPhone).trim(),
             email: billing.email.trim() || null,
             city: resolvedCity.trim(),
             zone: resolvedZone.trim(),
@@ -425,7 +428,24 @@ export default function CreateOrderModal({ onClose, onCreated, prefill = {} }) {
                   <input
                     value={billing.phone}
                     onChange={(e) =>
-                      setBilling((p) => ({ ...p, phone: e.target.value }))
+                      setBilling((p) => ({
+                        ...p,
+                        phone: normalizePhoneDigits(e.target.value),
+                      }))
+                    }
+                    className={inputClass}
+                    placeholder="01XXXXXXXXX"
+                  />
+                </div>
+                <div>
+                  <label className={labelClass}>Secondary Phone (optional)</label>
+                  <input
+                    value={billing.secondaryPhone || ""}
+                    onChange={(e) =>
+                      setBilling((p) => ({
+                        ...p,
+                        secondaryPhone: normalizePhoneDigits(e.target.value),
+                      }))
                     }
                     className={inputClass}
                     placeholder="01XXXXXXXXX"

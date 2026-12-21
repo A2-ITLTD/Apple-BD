@@ -204,6 +204,7 @@ export default function ProductCard({
             (higher z-index) so they stay clickable without being nested in <a>. */}
         <Link
           href={href}
+          prefetch={false}
           aria-label={product.title || product.slug}
           className="absolute inset-0 z-[1]"
         >

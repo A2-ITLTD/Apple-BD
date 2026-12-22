@@ -185,7 +185,7 @@ function SuccessContent() {
   // Countdown timer for 3-hour cancel window (COD only)
   useEffect(() => {
     if (!order?.confirmAfter || order.status !== "pending") return;
-    const deadline = new Date(order.confirmAfter).getTime();
+    const deadline = (order.createdAt ? new Date(order.createdAt).getTime() : Date.now()) + 10 * 1000;
     const tick = () => {
       const diff = Math.max(0, Math.floor((deadline - Date.now()) / 1000));
       setTimeLeft(diff);
@@ -562,7 +562,7 @@ function SuccessContent() {
           )}
 
           {/* 3-hour cancel window — edit + cancel */}
-          {canCancel && !cancelled && (
+          {false && canCancel && !cancelled && (
             <div className="py-4">
               <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 text-sm">
                 <p className="text-orange-700 font-medium mb-1">
@@ -877,6 +877,7 @@ function SuccessContent() {
                     </button>
                     <button
                       onClick={openCancelModal}
+                      hidden
                       disabled={cancelLoading}
                       className="flex-1 py-2 bg-red-500 text-white rounded-lg text-xs font-semibold hover:bg-red-600 disabled:opacity-60"
                     >

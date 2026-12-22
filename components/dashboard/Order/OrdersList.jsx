@@ -13,6 +13,7 @@ import { useUser } from "@/components/context/UserContext";
 import { useRouter, useSearchParams } from "next/navigation";
 import { formatOrderId } from "@/lib/orderId";
 import CourierScorePanel from "@/components/dashboard/Customer/CourierScorePanel";
+import RiskMeterIcon from "@/components/dashboard/Customer/RiskMeterIcon";
 import CreateOrderModal from "@/components/dashboard/Order/CreateOrderModal";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "https://api.applebd.com";
@@ -667,9 +668,14 @@ function OrdersTable({
                 {onCustomerClick ? (
                   <button
                     type="button"
-                    className="text-left"
+                    className="relative text-left pr-5"
                     onClick={() => onCustomerClick(order)}
                   >
+                    <RiskMeterIcon
+                      tierKey={order.customerTierKey || null}
+                      percent={order.customerSuccessRate ?? null}
+                      className="absolute -top-1 right-0"
+                    />
                     <p className="font-medium text-gray-800 hover:text-gray-900 hover:underline">
                       {order.billingDetails?.name || "—"}
                     </p>
@@ -2455,9 +2461,14 @@ function FilteredOrdersSection({
                       >
                         <button
                           type="button"
-                          className="text-left"
+                          className="relative text-left pr-5"
                           onClick={() => openCustomer(order)}
                         >
+                          <RiskMeterIcon
+                            tierKey={order.customerTierKey || null}
+                            percent={order.customerSuccessRate ?? null}
+                            className="absolute -top-1 right-0"
+                          />
                           <p className="font-medium text-gray-800 hover:text-gray-900 hover:underline">
                             {order.billingDetails?.name || "—"}
                           </p>
@@ -2586,9 +2597,15 @@ function CustomerNoteModal({ order, onClose }) {
       >
         <div className="flex items-center justify-between px-6 py-4 border-b">
           <div>
-            <h3 className="text-lg font-bold text-gray-900">
-              {order.billingDetails?.name || "—"}
-            </h3>
+            <div className="flex items-center gap-2">
+              <h3 className="text-lg font-bold text-gray-900">
+                {order.billingDetails?.name || "—"}
+              </h3>
+              <RiskMeterIcon
+                tierKey={order.customerTierKey || null}
+                percent={order.customerSuccessRate ?? null}
+              />
+            </div>
             <p className="text-xs text-gray-400 mt-0.5">
               {fmtDate(order.createdAt)}
             </p>

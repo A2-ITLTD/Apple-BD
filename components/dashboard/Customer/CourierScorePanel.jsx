@@ -9,8 +9,55 @@ const COURIER_DISPLAY = [
   { key: "redx", name: "REDX", color: "bg-rose-600" },
 ];
 
-function SuccessGauge({ percent = 0 }) {
+const TIER_STYLES = {
+  new_customer: {
+    stroke: "#9ca3af",
+    text: "text-gray-600",
+    badge: "bg-gray-100 text-gray-700 border-gray-200",
+    label: "New Customer",
+  },
+  risky_customer: {
+    stroke: "#ef4444",
+    text: "text-red-600",
+    badge: "bg-red-50 text-red-700 border-red-200",
+    label: "Risky Customer",
+  },
+  moderate_customer: {
+    stroke: "#f59e0b",
+    text: "text-amber-600",
+    badge: "bg-amber-50 text-amber-700 border-amber-200",
+    label: "Moderate Customer",
+  },
+  good_customer: {
+    stroke: "#3b82f6",
+    text: "text-blue-600",
+    badge: "bg-blue-50 text-blue-700 border-blue-200",
+    label: "Good Customer",
+  },
+  excellent_customer: {
+    stroke: "#10b981",
+    text: "text-emerald-600",
+    badge: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    label: "Excellent Customer",
+  },
+};
+
+function getTierFromStats(percent, totalParcels, backendTier) {
+  if (backendTier?.key && TIER_STYLES[backendTier.key]) {
+    return { ...TIER_STYLES[backendTier.key], hint: backendTier.hint || "" };
+  }
+  const total = Number(totalParcels) || 0;
+  const p = Number(percent) || 0;
+  if (total <= 0) return { ...TIER_STYLES.new_customer, hint: "No courier delivery history yet" };
+  if (p >= 90) return { ...TIER_STYLES.excellent_customer, hint: "Very reliable buyer" };
+  if (p >= 75) return { ...TIER_STYLES.good_customer, hint: "Good delivery history" };
+  if (p >= 50) return { ...TIER_STYLES.moderate_customer, hint: "Review before COD" };
+  return { ...TIER_STYLES.risky_customer, hint: "High return/cancel rate" };
+}
+
+function SuccessGauge({ percent = 0, totalParcels = 0, customerTier = null }) {
   const p = Math.min(100, Math.max(0, Number(percent) || 0));
+  const tier = getTierFromStats(p, totalParcels, customerTier);
   const r = 52;
   const c = 2 * Math.PI * r;
   const offset = c - (p / 100) * c;
@@ -32,16 +79,22 @@ function SuccessGauge({ percent = 0 }) {
         <path
           d="M 18 78 A 52 52 0 0 1 122 78"
           fill="none"
-          stroke="#3b82f6"
+          stroke={tier.stroke}
           strokeWidth="12"
           strokeLinecap="round"
           strokeDasharray={c}
           strokeDashoffset={offset}
-          style={{ transition: "stroke-dashoffset 0.5s ease" }}
+          style={{ transition: "stroke-dashoffset 0.5s ease, stroke 0.3s ease" }}
         />
       </svg>
-      <p className="text-2xl font-bold text-blue-600 -mt-2">{p.toFixed(2)}%</p>
+      <p className={`text-2xl font-bold -mt-2 ${tier.text}`}>{p.toFixed(2)}%</p>
       <p className="text-xs text-gray-500 font-medium">Success Ratio</p>
+      <span
+        className={`mt-1.5 inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${tier.badge}`}
+        title={tier.hint}
+      >
+        {tier.label}
+      </span>
     </div>
   );
 }
@@ -150,7 +203,11 @@ export default function CourierScorePanel({
             tint="bg-red-50 border-red-100"
           />
         </div>
-        <SuccessGauge percent={summary.deliverySuccessRate ?? 0} />
+        <SuccessGauge
+          percent={summary.deliverySuccessRate ?? 0}
+          totalParcels={summary.totalParcels ?? 0}
+          customerTier={summary.customerTier}
+        />
       </div>
 
       <div className="px-5 pb-5 overflow-x-auto">
@@ -257,6 +314,26 @@ export default function CourierScorePanel({
             })}
           </tbody>
         </table>
+        <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-gray-100 pt-3">
+          <span className="mr-1 text-[10px] font-semibold uppercase tracking-wider text-gray-400">
+            Scale:
+          </span>
+          <span className="rounded-full border border-gray-200 bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-700">
+            New (0)
+          </span>
+          <span className="rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-[10px] font-medium text-red-700">
+            Risky (&lt;50%)
+          </span>
+          <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700">
+            Moderate (50–74%)
+          </span>
+          <span className="rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-700">
+            Good (75–89%)
+          </span>
+          <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700">
+            Excellent (90%+)
+          </span>
+        </div>
         <p className="text-[11px] text-gray-400 mt-3">
           {lifetime.fetchedAt
             ? `Updated ${new Date(lifetime.fetchedAt).toLocaleString()}`

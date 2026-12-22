@@ -39,7 +39,7 @@ const Twitter = () => (
 );
 
 // Customers may self-edit/cancel a COD order for 1 hour after placing it.
-const EDIT_CANCEL_WINDOW_MS = 60 * 60 * 1000;
+const EDIT_CANCEL_WINDOW_MS = 10 * 1000;
 
 // Deadline (ms epoch) after which edit/cancel locks. Prefer the server-set
 // confirmAfter when present; otherwise derive it from createdAt so the window
@@ -47,7 +47,6 @@ const EDIT_CANCEL_WINDOW_MS = 60 * 60 * 1000;
 // there's no reference timestamp.
 function editCancelDeadline(order) {
   if (!order) return null;
-  if (order.confirmAfter) return new Date(order.confirmAfter).getTime();
   if (order.createdAt)
     return new Date(order.createdAt).getTime() + EDIT_CANCEL_WINDOW_MS;
   return null;
@@ -608,7 +607,7 @@ function SuccessContent() {
           )}
 
           {/* 1-hour edit/cancel window — edit + cancel */}
-          {canCancel && !cancelled && (
+          {false && canCancel && !cancelled && (
             <div className="py-4">
               <div className="bg-gray-100/60 border border-gray-100 rounded-lg p-3 text-sm">
                 <p
@@ -929,6 +928,7 @@ function SuccessContent() {
                     </button>
                     <button
                       onClick={openCancelModal}
+                      hidden
                       disabled={cancelLoading}
                       className="flex-1 py-2 bg-red-500 text-white rounded-lg text-xs font-semibold hover:bg-red-600 disabled:opacity-60"
                     >

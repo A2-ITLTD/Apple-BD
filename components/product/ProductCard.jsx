@@ -445,7 +445,7 @@ export default function ProductCard({
             <div className="relative z-2 mt-auto pt-2 flex gap-1.5">
               <button
                 disabled
-                className="inline-flex min-h-11 items-center bg-gray-100 text-gray-500 py-2 px-3 rounded-full text-[10px] font-medium cursor-not-allowed whitespace-nowrap"
+                className="inline-flex min-h-11 items-center bg-gray-100 text-gray-500 py-2 px-3 rounded-full text-[11px] sm:text-xs font-medium cursor-not-allowed whitespace-nowrap"
               >
                 {t("home.out_of_stock")}
               </button>
@@ -454,10 +454,9 @@ export default function ProductCard({
                   e.stopPropagation();
                   setWaitlistProduct(product);
                 }}
-                className="flex-1 flex items-center justify-center min-h-11 border border-gray-300 text-[#1D1D1F] gap-0.5 py-2 rounded-full text-[8px] md:text-[8px] font-semibold hover:bg-[#E5F3FF] hover:border-gray-400 transition"
+                className="flex-1 flex items-center justify-center min-h-11 border border-gray-300 text-[#1D1D1F] px-2 py-2 rounded-full text-[10px] sm:text-xs font-semibold hover:bg-[#E5F3FF] hover:border-gray-400 transition whitespace-nowrap"
               >
-                <FaBell className="w-2 h-2 hidden md:block -mr-0.5" /> Join
-                Waitlist
+                Join Waitlist
               </button>
             </div>
           ) : (

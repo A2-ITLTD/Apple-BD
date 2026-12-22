@@ -91,6 +91,11 @@ export default function OrderDetails({ orderId }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [customerEditing, setCustomerEditing] = useState(false);
+  const [linkCourierOpen, setLinkCourierOpen] = useState(false);
+  const [linkCourierForm, setLinkCourierForm] = useState({
+    courier: "pathao",
+    trackingId: "",
+  });
   const [customerForm, setCustomerForm] = useState({
     name: "",
     phone: "",
@@ -317,6 +322,32 @@ export default function OrderDetails({ orderId }) {
   const saveDiscount = () => {
     saveLineItems(editItems, editShipping, editDiscount);
     setDiscountEdit(false);
+  };
+
+  const saveLinkedCourier = async () => {
+    const trackingId = linkCourierForm.trackingId.trim();
+    if (!trackingId) return alert("Enter a Consignment / Tracking ID.");
+    setSaving(true);
+    try {
+      const r = await fetch(`${API}/api/admin/orders/${orderId}/link-courier`, {
+        method: "PUT",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          courier: linkCourierForm.courier,
+          trackingId,
+        }),
+      });
+      const data = await r.json();
+      if (r.ok) {
+        setOrder(data);
+        setLinkCourierOpen(false);
+      } else {
+        alert(data.error || "Could not link tracking ID.");
+      }
+    } finally {
+      setSaving(false);
+    }
   };
 
   const saveCustomerDetails = async () => {
@@ -745,14 +776,69 @@ export default function OrderDetails({ orderId }) {
                 )}
               </div>
             </div>
-            <div className="px-5 py-4 border-t">
-              <button
-                type="button"
-                onClick={() => setBookModalOpen(true)}
-                className="px-5 py-2.5 text-sm font-semibold rounded-xl bg-gray-900 text-white hover:bg-gray-800 transition-colors"
-              >
-                Book Courier ▾
-              </button>
+            <div className="px-5 py-4 border-t space-y-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setBookModalOpen(true)}
+                  className="px-5 py-2.5 text-sm font-semibold rounded-xl bg-gray-900 text-white hover:bg-gray-800 transition-colors"
+                >
+                  Book Courier ▾
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLinkCourierForm({
+                      courier: order.shipment?.courier || "pathao",
+                      trackingId: order.shipment?.trackingId || "",
+                    });
+                    setLinkCourierOpen((v) => !v);
+                  }}
+                  className="px-4 py-2.5 text-sm font-medium rounded-xl border border-gray-300 bg-white text-gray-800 hover:bg-gray-50 transition-colors"
+                >
+                  {order.shipment?.trackingId ? "Edit Tracking ID" : "Link Tracking ID"}
+                </button>
+              </div>
+
+              {linkCourierOpen && (
+                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-gray-200 bg-gray-50 p-3">
+                  <select
+                    value={linkCourierForm.courier}
+                    onChange={(e) =>
+                      setLinkCourierForm((p) => ({ ...p, courier: e.target.value }))
+                    }
+                    className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
+                  >
+                    <option value="pathao">Pathao</option>
+                    <option value="steadfast">Steadfast</option>
+                    <option value="redx">RedX</option>
+                  </select>
+                  <input
+                    type="text"
+                    value={linkCourierForm.trackingId}
+                    onChange={(e) =>
+                      setLinkCourierForm((p) => ({ ...p, trackingId: e.target.value }))
+                    }
+                    placeholder="Consignment / Tracking ID"
+                    className="flex-1 min-w-[180px] rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
+                  />
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={saveLinkedCourier}
+                    className="rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-50"
+                  >
+                    {saving ? "Saving…" : "Save & Sync"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLinkCourierOpen(false)}
+                    className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 

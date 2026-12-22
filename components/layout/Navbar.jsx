@@ -455,7 +455,7 @@ export default function Navbar() {
           {/* Offers */}
           <Link
             href="/offers"
-            className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-orange-300 px-3 py-1 text-sm font-semibold transition hover:border-orange-400 hover:bg-orange-50/40"
+            className="inline-flex items-center gap-1.5 p-1.5 md:rounded-full md:border md:border-orange-300 md:px-3 md:py-1 text-sm font-semibold transition md:hover:border-orange-400 md:hover:bg-orange-50/40"
             title="Offers"
             aria-label="Offers"
           >
@@ -493,7 +493,7 @@ export default function Navbar() {
                 %
               </text>
             </svg>
-            <span className="bg-gradient-to-r from-[#EA580C] via-[#F97316] to-[#F59E0B] bg-clip-text text-transparent font-bold">
+            <span className="hidden md:inline bg-gradient-to-r from-[#EA580C] via-[#F97316] to-[#F59E0B] bg-clip-text text-transparent font-bold">
               Offers
             </span>
           </Link>

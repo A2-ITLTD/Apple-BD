@@ -461,11 +461,19 @@ export default function CategoryPageClient({ slug, parentSlug = null }) {
           {/* Title */}
           <div className="relative mx-auto mt-4 max-w-3xl text-center">
             <h1 className="text-3xl md:text-5xl text-[#1F2937] tracking-tight work-sans">
-              {category?.name || slug}
+              {category?.name ? (
+                category.name
+              ) : (
+                <span className="inline-block h-8 md:h-11 w-56 md:w-72 rounded-xl bg-gray-200 animate-pulse align-middle" />
+              )}
             </h1>
             <p className="text-[#6B7280] mt-3 text-sm md:text-base leading-relaxed">
               {category?.description ||
-                `Products for ${category?.name || slug}.`}
+                category?.name ? (
+                  `Products for ${category.name}.`
+                ) : (
+                  <span className="inline-block h-4 w-44 md:w-64 rounded-lg bg-gray-100 animate-pulse align-middle" />
+                )}
             </p>
           </div>
         </div>
@@ -526,7 +534,7 @@ export default function CategoryPageClient({ slug, parentSlug = null }) {
           )}
 
           {/* Mobile sticky filter/sort bar */}
-          <div className="lg:hidden sticky top-16 z-30 -mx-1.5 px-1.5 py-1.5 mb-2 sm:mb-4 bg-[#EDF2F7]/95 backdrop-blur border-b border-gray-100">
+          <div className="lg:hidden relative z-10 -mx-1.5 px-1.5 py-1.5 mb-2 sm:mb-4 bg-[#EDF2F7] border-b border-gray-100">
             <div className="grid grid-cols-[auto_1fr] gap-2 items-center">
               <button
                 type="button"

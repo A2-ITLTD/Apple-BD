@@ -403,7 +403,7 @@ export default function TagPageClient({ slug }) {
         ) : (
           <div className="grid grid-cols-12 gap-6">
             {/* Mobile filter/sort bar */}
-            <div className="col-span-12 lg:hidden sticky top-16 z-30 bg-white/95 backdrop-blur py-2 -mt-2 mb-2 border-b border-gray-100">
+            <div className="col-span-12 lg:hidden relative z-10 bg-white py-2 -mt-2 mb-2 border-b border-gray-100">
               <div className="grid grid-cols-[auto_1fr_auto] gap-2 items-center">
                 <button
                   onClick={() => setShowMobileFilters(true)}

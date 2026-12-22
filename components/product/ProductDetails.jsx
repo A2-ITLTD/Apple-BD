@@ -988,7 +988,7 @@ export default function ProductDetails({ product, relatedProducts = [] }) {
                         showVariantImage(
                           selectedColor?.name ?? null,
                           next,
-                          "size",
+                          selectedColor?.name ? "color" : "size",
                         );
                       }}
                       className={`min-w-[48px] h-11 px-4 text-sm font-semibold rounded-xl border-2 transition-all ${
@@ -1037,7 +1037,7 @@ export default function ProductDetails({ product, relatedProducts = [] }) {
                           onClick={() => {
                             const wasSelected = isSelected;
                             pickAttr(group.name, opt.value);
-                            if (!wasSelected && opt.image)
+                            if (!wasSelected && !selectedColor?.name && opt.image)
                               showImageByUrl(opt.image);
                           }}
                           className={`min-w-[48px] h-11 px-4 text-sm font-semibold rounded-xl border-2 transition-all ${

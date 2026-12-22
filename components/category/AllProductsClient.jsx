@@ -503,7 +503,7 @@ export default function AllProductsClient({ fixedProductIds, specialCategoryIds,
           )}
 
           {/* Mobile sticky filter/sort bar */}
-          {hasPageProducts && <div className="lg:hidden sticky top-16 z-30 -mx-1.5 px-1.5 py-1.5 mb-2 sm:mb-4 bg-[#EDF2F7]/95 backdrop-blur border-b border-gray-100">
+          {hasPageProducts && <div className="lg:hidden relative z-10 -mx-1.5 px-1.5 py-1.5 mb-2 sm:mb-4 bg-[#EDF2F7] border-b border-gray-100">
             <div className="grid grid-cols-[auto_1fr_auto] gap-2 items-center">
               <button
                 type="button"

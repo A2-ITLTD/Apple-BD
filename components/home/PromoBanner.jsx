@@ -31,16 +31,23 @@ const pad = (n) => String(n).padStart(2, "0");
 // reserve the empty padding as vertical whitespace. Non-upload/CDN URLs are
 // returned untouched.
 function mobileBannerSrc(url) {
-  if (!url || !url.includes("/uploads/")) return url;
-  try {
-    const u = new URL(url, API);
-    u.searchParams.set("w", "1200");
-    u.searchParams.set("q", "80");
-    u.searchParams.set("trim", "1");
-    return u.toString();
-  } catch {
-    return url;
+  if (!url) return url;
+  if (url.includes("/uploads/")) {
+    try {
+      const u = new URL(url, API);
+      u.searchParams.set("w", "1200");
+      u.searchParams.set("q", "80");
+      u.searchParams.set("trim", "1");
+      return u.toString();
+    } catch {
+      return url;
+    }
   }
+  // Auto-trim uniform white canvas padding on Cloudinary URLs
+  if (url.includes("res.cloudinary.com") && url.includes("/upload/") && !url.includes("/e_trim")) {
+    return url.replace("/upload/", "/upload/e_trim,f_auto,q_auto/");
+  }
+  return url;
 }
 
 // Countdown unit: compact dark tile with the padded number (no unit label).
@@ -140,14 +147,16 @@ export default function PromoBanner({ className = "", initialBanner }) {
     <>
       {/* Mobile: dedicated banner, auto-trimmed so uniform padding baked into
           the exported artwork doesn't create huge gaps around the strip. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={mobileBannerSrc(banner.mobileImage.url)}
-        alt="Promotion"
-        className="block w-full h-auto border border-white sm:hidden"
-        loading="lazy"
-        decoding="async"
-      />
+      <div className="w-full overflow-hidden rounded-lg sm:hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={mobileBannerSrc(banner.mobileImage.url)}
+          alt="Promotion"
+          className="block w-full h-auto object-cover"
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
       {/* Desktop: thin fixed-height strip. */}
       <div
         className="relative hidden w-full overflow-hidden sm:block h-[var(--promo-h)]"

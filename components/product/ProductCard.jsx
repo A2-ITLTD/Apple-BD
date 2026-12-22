@@ -367,7 +367,7 @@ export default function ProductCard({
                 ৳{price?.toLocaleString()}
               </span>
               {compareAt && compareAt > price && (
-                <span className="whitespace-nowrap text-xs text-gray-400 line-through">
+                <span className="whitespace-nowrap text-[11px] xl:text-xs text-gray-400 line-through">
                   ৳{compareAt?.toLocaleString()}
                 </span>
               )}
@@ -377,8 +377,8 @@ export default function ProductCard({
               if (variantColors.length === 0) return null;
               const colorImageMap = getColorImageMap(product);
               return (
-                <div className="relative z-[2] hidden shrink-0 items-center gap-0.5 lg:flex">
-                  {variantColors.slice(0, 3).map((c, i) => {
+                <div className="relative z-[2] ml-auto hidden shrink-0 items-center gap-0.5 lg:flex">
+                  {variantColors.slice(0, 2).map((c, i) => {
                     const hex = c.hex?.trim()
                       ? c.hex.startsWith("#")
                         ? c.hex
@@ -409,7 +409,7 @@ export default function ProductCard({
                             if (idx >= 0) setCurrentImageIndex(idx);
                           }
                         }}
-                        className={`pointer-events-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D1D1F]/50 focus-visible:ring-offset-1 ${
+                        className={`pointer-events-auto flex h-4 w-4 xl:h-5 xl:w-5 shrink-0 items-center justify-center rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D1D1F]/50 focus-visible:ring-offset-1 ${
                           isSelected
                             ? "ring-2 ring-[#1D1D1F] ring-offset-1"
                             : "hover:bg-gray-100"
@@ -418,7 +418,7 @@ export default function ProductCard({
                         aria-pressed={isSelected}
                       >
                         <span
-                          className="h-3.5 w-3.5 rounded-full border border-black/10 shadow-sm"
+                          className="h-3 w-3 xl:h-3.5 xl:w-3.5 rounded-full border border-black/10 shadow-sm"
                           style={{ backgroundColor: hex }}
                         />
                       </button>

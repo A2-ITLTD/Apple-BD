@@ -82,7 +82,7 @@ export default function Home({ initial }) {
     storeHero: (
       <PromoBanner
         initialBanner={initial?.promoBanner}
-        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-2 sm:mt-3 mb-1"
+        className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 mt-1.5 sm:mt-3 mb-0"
       />
     ),
     shopByCategory: <ShopByCategory />,

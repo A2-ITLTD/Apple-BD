@@ -2,12 +2,13 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import CountdownTimer from "@/components/ui/CountdownTimer";
 import Script from "next/script";
 import Navbar from "@/components/layout/Navbar";
 import MegaMenuNavbar from "@/components/layout/MegaMenuNavbar";
 import Footer from "@/components/layout/Footer";
 import TypographicHero from "@/components/home/TypographicHero";
-import { StoreSettingsProvider } from "@/components/context/StoreSettingsContext";
+import { StoreSettingsProvider, useStoreSettings } from "@/components/context/StoreSettingsContext";
 import FaviconManager from "@/components/layout/FaviconManager";
 import MessengerFloat from "@/components/ui/MessengerFloat";
 import { fetchPublicJson } from "@/lib/publicCache";
@@ -219,15 +220,87 @@ function TopBanner() {
   return null;
 }
 
+function MaintenanceLogo() {
+  const { logoUrl, storeName } = useStoreSettings();
+  return (
+    <div className="mx-auto flex items-center justify-center">
+      {logoUrl ? (
+        <img
+          src={logoUrl}
+          alt={storeName || "Apple BD"}
+          className="h-14 w-auto max-w-[180px] object-contain"
+        />
+      ) : (
+        <span className="text-xl font-bold tracking-tight text-gray-900">
+          {storeName || "Apple BD"}
+        </span>
+      )}
+    </div>
+  );
+}
+
 export default function LayoutWrapper({ children }) {
   const pathname = usePathname() || "";
+  const isDashboard = pathname.startsWith("/dashboard");
   const hideNav =
-    pathname.startsWith("/dashboard") ||
+    isDashboard ||
     (pathname.startsWith("/user/orders/") && pathname.endsWith("/invoice"));
+
+  const [maintenance, setMaintenance] = React.useState(null);
+
+  const checkMaintenance = React.useCallback(() => {
+    if (isDashboard) return;
+    const API = process.env.NEXT_PUBLIC_API_URL || "https://api.applebd.com";
+    fetch(`${API}/api/maintenance`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d) setMaintenance(d);
+      })
+      .catch(() => {});
+  }, [isDashboard]);
+
+  React.useEffect(() => {
+    checkMaintenance();
+  }, [checkMaintenance, pathname]);
 
   // On the homepage the hero banner slides up behind the navbar, so the
   // glassy navbar floats over the banner image (no solid border/backdrop).
   const isHome = pathname === "/";
+
+  if (!isDashboard && maintenance?.enabled) {
+    return (
+      <StoreSettingsProvider>
+        <FaviconManager />
+        <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-b from-gray-50 to-white px-4 py-12 text-center">
+          <div className="w-full max-w-lg rounded-3xl border border-gray-200 bg-white p-8 sm:p-10 shadow-xl space-y-5">
+            <MaintenanceLogo />
+            <div className="space-y-2">
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900">
+                Under Maintenance
+              </h1>
+              <p className="text-sm sm:text-base text-gray-600 leading-relaxed">
+                {maintenance.message ||
+                  "We are currently performing scheduled maintenance. Please check back soon."}
+              </p>
+            </div>
+            {maintenance.endsAt && (
+              <div className="pt-2">
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-400">
+                  Back online in
+                </p>
+                <CountdownTimer
+                  targetDate={maintenance.endsAt}
+                  serverTime={maintenance.serverTime}
+                  variant="card"
+                  onExpire={checkMaintenance}
+                />
+              </div>
+            )}
+          </div>
+        </div>
+      </StoreSettingsProvider>
+    );
+  }
 
   return (
     <StoreSettingsProvider>

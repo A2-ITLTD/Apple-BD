@@ -672,9 +672,10 @@ function OrdersTable({
                     onClick={() => onCustomerClick(order)}
                   >
                     <RiskMeterIcon
+                      phone={order.billingDetails?.phone}
                       tierKey={order.customerTierKey || null}
                       percent={order.customerSuccessRate ?? null}
-                      className="absolute -top-1 right-0"
+                      className="absolute -top-0.5 right-0"
                     />
                     <p className="font-medium text-gray-800 hover:text-gray-900 hover:underline">
                       {order.billingDetails?.name || "—"}
@@ -2465,9 +2466,10 @@ function FilteredOrdersSection({
                           onClick={() => openCustomer(order)}
                         >
                           <RiskMeterIcon
+                            phone={order.billingDetails?.phone}
                             tierKey={order.customerTierKey || null}
                             percent={order.customerSuccessRate ?? null}
-                            className="absolute -top-1 right-0"
+                            className="absolute -top-0.5 right-0"
                           />
                           <p className="font-medium text-gray-800 hover:text-gray-900 hover:underline">
                             {order.billingDetails?.name || "—"}
@@ -2602,6 +2604,7 @@ function CustomerNoteModal({ order, onClose }) {
                 {order.billingDetails?.name || "—"}
               </h3>
               <RiskMeterIcon
+                phone={order.billingDetails?.phone}
                 tierKey={order.customerTierKey || null}
                 percent={order.customerSuccessRate ?? null}
               />

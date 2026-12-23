@@ -286,6 +286,7 @@ function CourierIntegrationCard({ courier, onSaved }) {
   const [loadedMasked, setLoadedMasked] = useState({});
   const [storeForm, setStoreForm] = useState({});
   const [apiEnabled, setApiEnabled] = useState(false);
+  const [fraudCheckEnabled, setFraudCheckEnabled] = useState(true);
   const [showFields, setShowFields] = useState({});
 
   const load = useCallback(async () => {
@@ -301,6 +302,7 @@ function CourierIntegrationCard({ courier, onSaved }) {
       if (r.ok) {
         setData(body);
         setApiEnabled(Boolean(body.courier?.apiEnabled));
+        setFraudCheckEnabled(body.courier?.capabilities?.fraudCheck !== false);
         setStoreForm(body.courier?.storeConfig || {});
         const masked = body.credentials || {};
         const fields = CREDENTIAL_FIELDS[courier.slug] || [];
@@ -348,6 +350,7 @@ function CourierIntegrationCard({ courier, onSaved }) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             apiEnabled,
+            capabilities: { fraudCheck: fraudCheckEnabled },
             credentials: changedCreds,
             storeConfig: storeForm,
           }),
@@ -431,7 +434,15 @@ function CourierIntegrationCard({ courier, onSaved }) {
 
       {expanded && (
         <div className="px-4 pb-4 space-y-3 border-t border-gray-200/80">
-          <div className="flex justify-end pt-3">
+          <div className="flex flex-wrap justify-end gap-5 pt-3">
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={fraudCheckEnabled}
+                onChange={(e) => setFraudCheckEnabled(e.target.checked)}
+              />
+              Courier Score enabled
+            </label>
             <label className="flex items-center gap-2 text-sm">
               <input
                 type="checkbox"

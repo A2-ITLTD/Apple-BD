@@ -29,7 +29,7 @@ function Icon({ path, className = "h-5 w-5" }) {
 export default function ContactContent() {
   const { contactInfo } = useStoreSettings();
   const { t } = useLanguage();
-  const [form, setForm] = useState({ name: "", email: "", message: "" });
+  const [form, setForm] = useState({ name: "", email: "", message: "", website: "" });
   const [status, setStatus] = useState(null); // 'loading' | 'success' | 'error'
   const [errorMsg, setErrorMsg] = useState("");
 
@@ -91,6 +91,17 @@ export default function ContactContent() {
           </div>
         ) : (
           <form className="space-y-5" onSubmit={handleSubmit}>
+            {/* Invisible honeypot trap for automated bots */}
+            <input
+              type="text"
+              name="website"
+              value={form.website}
+              onChange={(e) => setForm((f) => ({ ...f, website: e.target.value }))}
+              tabIndex={-1}
+              autoComplete="off"
+              aria-hidden="true"
+              style={{ position: "absolute", left: "-9999px", opacity: 0, pointerEvents: "none" }}
+            />
             <div>
               <label className="block text-sm font-medium text-[#1F2937] mb-1">
                 {t("contact.name_label")}

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 
-const STORAGE_KEY = "applebd_customer_tiers_v1";
+const API = process.env.NEXT_PUBLIC_API_URL || "https://api.applebd.com";
 
 const DOT_CONFIG = {
   new_customer: { color: "bg-gray-400", label: "New Customer" },
@@ -23,36 +23,59 @@ function normalizePhone(raw) {
   return digits;
 }
 
+// Shared in-memory cache hydrated once per page session from MongoDB
+let dbTiersMap = null;
+let dbTiersPromise = null;
+
+function loadTiersFromMongo() {
+  if (dbTiersMap) return Promise.resolve(dbTiersMap);
+  if (!dbTiersPromise) {
+    dbTiersPromise = fetch(`${API}/api/admin/couriers/saved-tiers`, {
+      credentials: "include",
+      cache: "no-store",
+    })
+      .then((r) => (r.ok ? r.json() : { tiers: {} }))
+      .then((data) => {
+        dbTiersMap = data?.tiers || {};
+        return dbTiersMap;
+      })
+      .catch(() => {
+        dbTiersMap = {};
+        return dbTiersMap;
+      });
+  }
+  return dbTiersPromise;
+}
+
 export function saveCustomerTier(phone, tierKey, percent = null) {
   const key = normalizePhone(phone);
   if (!key || !tierKey) return;
+  if (!dbTiersMap) dbTiersMap = {};
+  dbTiersMap[key] = { tierKey, successRate: percent, updatedAt: Date.now() };
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    const map = raw ? JSON.parse(raw) : {};
-    map[key] = { tierKey, percent, updatedAt: Date.now() };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
-    window.dispatchEvent(new CustomEvent("customerTierUpdated", { detail: { phone: key, tierKey, percent } }));
+    window.dispatchEvent(
+      new CustomEvent("customerTierUpdated", {
+        detail: { phone: key, tierKey, percent },
+      }),
+    );
   } catch {
-    // ignore storage quota errors
+    // ignore outside browser
   }
 }
 
 export function getSavedCustomerTier(phone) {
   const key = normalizePhone(phone);
-  if (!key) return null;
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    const map = raw ? JSON.parse(raw) : {};
-    return map[key] || null;
-  } catch {
-    return null;
-  }
+  if (!key || !dbTiersMap) return null;
+  const entry = dbTiersMap[key];
+  return entry
+    ? { tierKey: entry.tierKey, percent: entry.successRate ?? entry.percent ?? null }
+    : null;
 }
 
 /**
- * Small color-coded round dot indicating a customer's cached risk tier.
- * Zero API requests — reads from localStorage and updates live when
- * a customer's Courier Score modal is opened or refreshed.
+ * Small color-coded round dot indicating a customer's saved risk tier
+ * loaded from MongoDB (`customercourierscores`). Zero courier API calls —
+ * every admin account sees the exact same saved colors.
  */
 export default function RiskMeterIcon({
   phone = null,
@@ -60,19 +83,27 @@ export default function RiskMeterIcon({
   percent = null,
   className = "",
 }) {
-  const [saved, setSaved] = useState(null);
+  const [saved, setSaved] = useState(() => getSavedCustomerTier(phone));
 
   useEffect(() => {
     if (!phone) return;
-    setSaved(getSavedCustomerTier(phone));
     const norm = normalizePhone(phone);
+    let active = true;
+
+    loadTiersFromMongo().then(() => {
+      if (active) setSaved(getSavedCustomerTier(norm));
+    });
+
     const handler = (e) => {
       if (e?.detail?.phone === norm) {
         setSaved({ tierKey: e.detail.tierKey, percent: e.detail.percent });
       }
     };
     window.addEventListener("customerTierUpdated", handler);
-    return () => window.removeEventListener("customerTierUpdated", handler);
+    return () => {
+      active = false;
+      window.removeEventListener("customerTierUpdated", handler);
+    };
   }, [phone]);
 
   const activeTierKey = tierKey || saved?.tierKey || null;

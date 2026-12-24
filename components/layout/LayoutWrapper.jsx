@@ -263,6 +263,28 @@ export default function LayoutWrapper({ children }) {
     checkMaintenance();
   }, [checkMaintenance, pathname]);
 
+  // Lightweight storefront IP & time-spent tracker (skips admin dashboard)
+  React.useEffect(() => {
+    if (isDashboard) return;
+    const API = process.env.NEXT_PUBLIC_API_URL || "https://api.applebd.com";
+    fetch(`${API}/api/track-visit`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path: pathname, action: "visit" }),
+    }).catch(() => {});
+
+    const iv = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        fetch(`${API}/api/track-visit`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ path: pathname, seconds: 30, action: "heartbeat" }),
+        }).catch(() => {});
+      }
+    }, 30_000);
+    return () => clearInterval(iv);
+  }, [isDashboard, pathname]);
+
   // On the homepage the hero banner slides up behind the navbar, so the
   // glassy navbar floats over the banner image (no solid border/backdrop).
   const isHome = pathname === "/";

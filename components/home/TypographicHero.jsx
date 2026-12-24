@@ -66,6 +66,7 @@ function chipAfterMap(letterCount, chipCount) {
 // poster palette. Anyone can subscribe with just an email (no account needed).
 function SubscribeForm() {
   const [email, setEmail] = useState("");
+  const [website, setWebsite] = useState("");
   const [status, setStatus] = useState("idle"); // idle | loading | done | error
   const [message, setMessage] = useState("");
 
@@ -87,7 +88,7 @@ function SubscribeForm() {
       const res = await fetch(`${API}/api/newsletter/subscribe`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: value, source: "typographic-hero" }),
+        body: JSON.stringify({ email: value, source: "typographic-hero", website }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Something went wrong.");
@@ -109,6 +110,17 @@ function SubscribeForm() {
         onSubmit={handleSubmit}
         className="mt-3 flex flex-col sm:flex-row items-stretch justify-center gap-2.5 max-w-md mx-auto"
       >
+        {/* Invisible honeypot trap for automated bots */}
+        <input
+          type="text"
+          name="website"
+          value={website}
+          onChange={(e) => setWebsite(e.target.value)}
+          tabIndex={-1}
+          autoComplete="off"
+          aria-hidden="true"
+          style={{ position: "absolute", left: "-9999px", opacity: 0, pointerEvents: "none" }}
+        />
         <input
           type="email"
           value={email}

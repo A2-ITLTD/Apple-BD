@@ -539,6 +539,7 @@ const SECTIONS = [
       "/dashboard/settings",
       "/dashboard/media-config",
       "/dashboard/developer-box",
+      "/dashboard/security",
       "/dashboard/policy-pages",
       "/dashboard/code-snippet",
     ],
@@ -569,6 +570,13 @@ const SECTIONS = [
         label: "Developer Box",
         href: "/dashboard/developer-box",
         icon: "M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4",
+        permissionKey: "system.settings",
+      },
+      {
+        key: "security",
+        label: "Security",
+        href: "/dashboard/security",
+        icon: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z",
         permissionKey: "system.settings",
       },
       {
